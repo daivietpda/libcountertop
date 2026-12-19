@@ -870,6 +870,10 @@ clock:
   group:
     clock: Clock
   hours: Use 24-hour format
+  reading:
+    am: AM
+    date: '{{.Weekday}}, {{.Day}} {{.Month}}'
+    pm: PM
   setting:
     align:
       _: Clock horizontal position
@@ -910,6 +914,19 @@ common:
     thu: Thursday
     tue: Tuesday
     wed: Wednesday
+  month:
+    apr: April
+    aug: August
+    dec: December
+    feb: February
+    jan: January
+    jul: July
+    jun: June
+    mar: March
+    may: May
+    nov: November
+    oct: October
+    sep: September
   states:
     connected: Connected
     connecting: Connecting…

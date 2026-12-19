@@ -864,6 +864,10 @@ clock:
   group:
     clock: Klok
   hours: 24-uursnotatie
+  reading:
+    am: a.m.
+    date: '{{.Weekday}} {{.Day}} {{.Month}}'
+    pm: p.m.
   setting:
     align:
       _: Horizontale positie van de klok
@@ -904,6 +908,19 @@ common:
     thu: Donderdag
     tue: Dinsdag
     wed: Woensdag
+  month:
+    apr: april
+    aug: augustus
+    dec: december
+    feb: februari
+    jan: januari
+    jul: juli
+    jun: juni
+    mar: maart
+    may: mei
+    nov: november
+    oct: oktober
+    sep: september
   states:
     connected: Verbonden
     connecting: Verbinden…

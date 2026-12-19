@@ -3,6 +3,8 @@ package clockview
 import (
 	"testing"
 	"time"
+
+	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
 func at(hour, minute int) time.Time {
@@ -51,6 +53,35 @@ func TestTwentyFourHourHasNoSuffix(t *testing.T) {
 func TestDate(t *testing.T) {
 	if got := Read(at(9, 0), true).Date; got != "Saturday, 19 September" {
 		t.Errorf("date = %q, want %q", got, "Saturday, 19 September")
+	}
+}
+
+func TestTheReadingFollowsTheChosenLanguage(t *testing.T) {
+	defer say.Use("en")
+
+	for _, c := range []struct {
+		lang string
+		date string
+		am   string
+		pm   string
+	}{
+		{"en", "Saturday, 19 September", "AM", "PM"},
+		{"de", "Samstag, 19. September", "AM", "PM"},
+		{"it", "Sabato 19 settembre", "AM", "PM"},
+		{"nl", "Zaterdag 19 september", "a.m.", "p.m."},
+		{"vi", "Thứ Bảy, 19 tháng 9", "SA", "CH"},
+	} {
+		say.Use(c.lang)
+
+		if got := Read(at(9, 5), true).Date; got != c.date {
+			t.Errorf("%s: date = %q, want %q", c.lang, got, c.date)
+		}
+		if got := Read(at(9, 5), false).Suffix; got != c.am {
+			t.Errorf("%s: morning suffix = %q, want %q", c.lang, got, c.am)
+		}
+		if got := Read(at(15, 30), false).Suffix; got != c.pm {
+			t.Errorf("%s: afternoon suffix = %q, want %q", c.lang, got, c.pm)
+		}
 	}
 }
 
