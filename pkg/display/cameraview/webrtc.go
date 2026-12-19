@@ -49,7 +49,7 @@ func (c *Cameras) stream(ctx context.Context, cam homeassistant.Camera, live fun
 	out := callvideo.NewStream(c.o.Display, surface.AVC, streamLayer, streamZ)
 	defer out.Close()
 	defer c.unstage(out)
-	return c.feed(ctx, cam.ID, out, c.play(), func() {
+	return c.feed(ctx, cam, out, c.play(), func() {
 		c.mu.Lock()
 		if c.watching == cam.ID {
 			c.video = out
@@ -77,7 +77,7 @@ func (c *Cameras) Stream(
 	if why := c.unstreamable(cam); why != "" {
 		return why
 	}
-	err := c.feed(ctx, cam.ID, out, sound, first)
+	err := c.feed(ctx, cam, out, sound, first)
 	if ctx.Err() != nil {
 		return ""
 	}
@@ -92,7 +92,7 @@ func (c *Cameras) Stream(
 
 func (c *Cameras) feed(
 	ctx context.Context,
-	entity string,
+	cam homeassistant.Camera,
 	out *callvideo.Stream,
 	sound func([]int16),
 	first func(),
@@ -102,8 +102,13 @@ func (c *Cameras) feed(
 	playing, played := context.WithCancel(ctx)
 	defer played()
 
+	entity := cam.ID
+	newViewer := rtc.NewViewer
+	if cam.Nest {
+		newViewer = rtc.NewNestViewer
+	}
 	var once sync.Once
-	v, err := rtc.NewViewer(
+	v, err := newViewer(
 		func(f rtc.Frame) {
 			out.Show(f)
 			switch {

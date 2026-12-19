@@ -2,6 +2,7 @@ package rtc
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -101,5 +102,63 @@ func TestWidenFillsSixStereoSamplesPerInput(t *testing.T) {
 	}
 	if out[0] != 100 || out[1] != 100 || out[2*widening-1] != 600 || out[len(out)-1] != 0 {
 		t.Fatalf("widened ramp %v", out)
+	}
+}
+
+func TestViewerOffersIntegrationSpecificSDP(t *testing.T) {
+	for _, testCase := range []struct {
+		name string
+		nest bool
+		play func([]int16)
+		want string
+	}{
+		{name: "nest_audio", nest: true, play: func([]int16) {}, want: "audio,video,application"},
+		{name: "nest_muted", nest: true, want: "audio,video,application"},
+		{name: "generic_audio", play: func([]int16) {}, want: "video,audio"},
+		{name: "generic_muted", want: "video"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			newViewer := NewViewer
+			if testCase.nest {
+				newViewer = NewNestViewer
+			}
+			viewer, err := newViewer(func(Frame) {}, testCase.play, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer viewer.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			offer, err := viewer.Offer(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var media []string
+			var audioSection []string
+			inAudio := false
+			for _, line := range strings.Split(offer, "\n") {
+				line = strings.TrimSuffix(line, "\r")
+				if strings.HasPrefix(line, "m=") {
+					kind := strings.Fields(strings.TrimPrefix(line, "m="))[0]
+					media = append(media, kind)
+					inAudio = kind == "audio"
+				}
+				if inAudio {
+					audioSection = append(audioSection, line)
+				}
+			}
+			if got := strings.Join(media, ","); got != testCase.want {
+				t.Fatalf("unexpected media order: %s, want %s", got, testCase.want)
+			}
+			if testCase.nest {
+				audio := strings.Join(audioSection, "\n")
+				if !strings.Contains(audio, "a=recvonly") || !strings.Contains(strings.ToLower(audio), "opus/48000") {
+					t.Fatalf("invalid Nest audio section: %s", audio)
+				}
+			}
+			if !strings.HasSuffix(offer, "\n") {
+				t.Fatal("SDP must end with a newline")
+			}
+		})
 	}
 }
