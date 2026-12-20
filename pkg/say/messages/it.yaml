@@ -877,6 +877,10 @@ clock:
   group:
     clock: Orologio
   hours: Formato 24 ore
+  reading:
+    am: AM
+    date: '{{.Weekday}} {{.Day}} {{.Month}}'
+    pm: PM
   setting:
     align:
       _: Posizione orizzontale orologio
@@ -917,6 +921,19 @@ common:
     thu: Giovedì
     tue: Martedì
     wed: Mercoledì
+  month:
+    apr: aprile
+    aug: agosto
+    dec: dicembre
+    feb: febbraio
+    jan: gennaio
+    jul: luglio
+    jun: giugno
+    mar: marzo
+    may: maggio
+    nov: novembre
+    oct: ottobre
+    sep: settembre
   states:
     connected: Connesso
     connecting: Connessione…

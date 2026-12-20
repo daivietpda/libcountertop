@@ -877,6 +877,10 @@ clock:
   group:
     clock: Uhr
   hours: 24-Stunden-Format
+  reading:
+    am: AM
+    date: '{{.Weekday}}, {{.Day}}. {{.Month}}'
+    pm: PM
   setting:
     align:
       _: Horizontale Position der Uhr
@@ -917,6 +921,19 @@ common:
     thu: Donnerstag
     tue: Dienstag
     wed: Mittwoch
+  month:
+    apr: April
+    aug: August
+    dec: Dezember
+    feb: Februar
+    jan: Januar
+    jul: Juli
+    jun: Juni
+    mar: März
+    may: Mai
+    nov: November
+    oct: Oktober
+    sep: September
   states:
     connected: Verbunden
     connecting: Verbindet…

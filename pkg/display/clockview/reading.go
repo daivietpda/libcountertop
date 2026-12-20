@@ -7,6 +7,8 @@ import (
 	"time"
 
 	gogui "github.com/go-gui-org/go-gui/gui"
+
+	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
 type Reading struct {
@@ -28,7 +30,7 @@ func (r Reading) share(n float32) float32 {
 }
 
 func Read(at time.Time, twentyFour bool) Reading {
-	r := Reading{Date: at.Format("Monday, 2 January"), Second: at.Second()}
+	r := Reading{Date: date(at), Second: at.Second()}
 
 	if twentyFour {
 		r.Time = at.Format("15:04")
@@ -36,8 +38,30 @@ func Read(at time.Time, twentyFour bool) Reading {
 	}
 
 	r.Time = at.Format("3:04")
-	r.Suffix = at.Format("PM")
+	r.Suffix = suffix(at)
 	return r
+}
+
+var (
+	weekdayKeys = [...]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
+	monthKeys   = [...]string{"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}
+)
+
+// date and suffix take their words and word order from the message catalogue,
+// so a new language needs new messages, not new code.
+func date(at time.Time) string {
+	return say.F("clock.reading.date", map[string]any{
+		"Weekday": say.T("common.day." + weekdayKeys[int(at.Weekday())]),
+		"Month":   say.T("common.month." + monthKeys[int(at.Month())-1]),
+		"Day":     at.Day(),
+	})
+}
+
+func suffix(at time.Time) string {
+	if at.Hour() < 12 {
+		return say.T("clock.reading.am")
+	}
+	return say.T("clock.reading.pm")
 }
 
 func (r Reading) String() string { return fmt.Sprintf("%s%s, %s", r.Time, r.Suffix, r.Date) }

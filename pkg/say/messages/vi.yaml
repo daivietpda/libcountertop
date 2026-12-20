@@ -877,6 +877,10 @@ clock:
   group:
     clock: Đồng hồ
   hours: Dùng định dạng 24 giờ
+  reading:
+    am: SA
+    date: '{{.Weekday}}, {{.Day}} {{.Month}}'
+    pm: CH
   setting:
     align:
       _: Vị trí ngang đồng hồ
@@ -917,6 +921,19 @@ common:
     thu: Thứ Năm
     tue: Thứ Ba
     wed: Thứ Tư
+  month:
+    apr: tháng 4
+    aug: tháng 8
+    dec: tháng 12
+    feb: tháng 2
+    jan: tháng 1
+    jul: tháng 7
+    jun: tháng 6
+    mar: tháng 3
+    may: tháng 5
+    nov: tháng 11
+    oct: tháng 10
+    sep: tháng 9
   states:
     connected: Đã kết nối
     connecting: Đang kết nối…
