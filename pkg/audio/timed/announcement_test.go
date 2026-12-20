@@ -23,6 +23,7 @@ func (*announcementSpeaker) Queued() int                                 { retur
 func (*announcementSpeaker) Latency() time.Duration                      { return 0 }
 func (*announcementSpeaker) Chime(schema.Stream, float64, ...tones.Note) {}
 func (*announcementSpeaker) Overlay(schema.Stream, []int16)              {}
+func (*announcementSpeaker) Lane(schema.Stream) mix.Lane                 { return mix.Lane{} }
 func (*announcementSpeaker) SetActive(bool)                              {}
 
 func (s *announcementSpeaker) DuckMedia(on bool) {

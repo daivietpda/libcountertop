@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/wayland"
 	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/wire"
 	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/xdg"
+	"github.com/ygelfand/libcountertop/pkg/display/graphicbuffer"
 	"github.com/ygelfand/libcountertop/pkg/hook"
 )
 
@@ -16,6 +16,7 @@ import (
 type Frame struct {
 	Pixels        []byte
 	Stride        int
+	Graphic       *graphicbuffer.Buffer
 	Width, Height int
 	Damage        []image.Rectangle
 }
@@ -30,8 +31,6 @@ type Window struct {
 	title         string
 	width, height int
 	scale         uint32
-	suspended     bool
-	held          []*wayland.Callback
 
 	Frames hook.Hook[Frame]
 	Titled hook.Hook[string]
@@ -81,30 +80,6 @@ func (w *Window) sendScale() {
 	if f != nil {
 		f.PreferredScale(n)
 	}
-}
-
-func (w *Window) Suspend() {
-	w.mu.Lock()
-	w.suspended = true
-	w.mu.Unlock()
-}
-
-func (w *Window) Resume() {
-	w.mu.Lock()
-	held := w.held
-	w.suspended, w.held = false, nil
-	w.mu.Unlock()
-	w.cl.answer(held)
-}
-
-func (w *Window) hold(frames []*wayland.Callback) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if !w.suspended {
-		return false
-	}
-	w.held = append(w.held, frames...)
-	return true
 }
 
 func (w *Window) TouchDown(id int, x, y float64) {

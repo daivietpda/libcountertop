@@ -13,7 +13,7 @@ SURFACE := $(NATIVE)/surface
 CAMERA := $(NATIVE)/camera
 CAMERA_LIBS := camera_client gui utils binder $(if $(filter 25,$(API)),stagefright)
 CAMERA_GPU_LIBS := $(if $(filter 27 28 29,$(API)),-lEGL -lGLESv2)
-SURFACE_LIBS := gui utils binder $(if $(filter 28 29,$(API)),ui)
+SURFACE_LIBS := gui utils binder ui
 CAMERA_SOURCES := $(CAMERA)/camera.c $(CAMERA)/turn.c $(CAMERA)/cam2.c $(if $(filter 25,$(API)),$(CAMERA)/still.c)
 NDK_BIN := $(NDK)/toolchains/llvm/prebuilt/$(NDK_HOST)/bin
 NDK_CXX := $(NDK_BIN)/armv7a-linux-androideabi$(API)-clang++
@@ -45,7 +45,7 @@ surface: check-ndk
 		up=$$(echo $$lib | tr a-z A-Z); \
 		$(NDK_CC) -shared -DLIB$$up -Wl,-soname,lib$$lib.so -o $(STUBS)/surface/lib$$lib.so $(SURFACE)/stubs.c || exit 1; \
 	done
-	$(NDK_CC) $(FLAGS) -o $(SURFACE_BIN) $(SURFACE)/surface.c $(SURFACE)/video.c $(SURFACE)/gl.c $(SURFACE)/ui.c $(SURFACE)/drm.c $(SURFACE)/audio.c $(SURFACE)/wire.c $(STUBS)/surface/record.o \
+	$(NDK_CC) $(FLAGS) -o $(SURFACE_BIN) $(SURFACE)/surface.c $(SURFACE)/video.c $(SURFACE)/gl.c $(SURFACE)/ui.c $(SURFACE)/graphic.c $(SURFACE)/drm.c $(SURFACE)/audio.c $(SURFACE)/wire.c $(STUBS)/surface/record.o \
 		-L$(STUBS)/surface $(addprefix -l,$(SURFACE_LIBS)) -landroid -lmediandk -lEGL -lGLESv2 -llog -lm -ldl -Wl,--allow-shlib-undefined
 
 camera: check-ndk

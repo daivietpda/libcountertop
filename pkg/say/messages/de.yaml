@@ -90,6 +90,17 @@ actions:
       bare: auflegen
       call: (beende den Anruf|leg den Anruf auf)
       end: (lehne|weise) [den] Anruf ab
+  iptv:
+    _: IPTV schauen
+    account: Richte IPTV zuerst auf diesem Gerät ein
+    channel: Nenne einen Sender
+    ending: auf iptv
+    failed: Der IPTV-Server ist nicht erreichbar
+    playing: '{{.Channel}} läuft'
+    sentence:
+      watch: (schaue|zeige|spiele) {channel}
+      watch_service: (schaue|zeige|spiele) {channel} auf iptv
+    unknown: Ich habe {{.Channel}} bei IPTV nicht gefunden
   personal:
     _: Persönliche Anfragen
     reply:
@@ -150,6 +161,7 @@ actions:
   youtube_tv:
     _: YouTube TV schauen
     channel: Nenne einen Sender oder eine Sendung
+    ending: auf youtube tv
     device: Es gibt kein Gerät namens {{.Device}}
     here:
       _: '{{.Show}} auf {{.Channel}} wird abgespielt'
@@ -158,6 +170,7 @@ actions:
     sentence:
       watch: (schaue|zeige|spiele) {channel}
       watch_on: (schaue|zeige|spiele) {channel} auf [dem] {device}
+      watch_service: (schaue|zeige|spiele) {channel} auf youtube tv
     unknown: Ich habe {{.Channel}} auf YouTube TV gesucht, aber es ist nicht verfügbar oder kann gerade nicht abgespielt werden
     watching:
       _: '{{.Show}} auf {{.Channel}} wird auf {{.Device}} abgespielt'
@@ -254,10 +267,13 @@ apps:
   setting:
     icons:
       _: "Symbolgröße"
-      help: "Wie groß der App-Bildschirm Symbole zeigt; sie werden kleiner, wenn sonst nicht alle Apps passen"
+      help: "Wie groß der App-Bildschirm Symbole zeigt"
     dock:
       _: Apps im Dock
       help: Kommagetrennte App-IDs im Dock, in App-Reihenfolge
+    hidden:
+      _: Ausgeblendete Apps
+      help: Kommagetrennte App-IDs, die in der App-Liste und im Dock fehlen
     order:
       _: App-Reihenfolge
       help: Kommagetrennte App-IDs, die zuerst in dieser Reihenfolge stehen; nicht aufgeführte folgen
@@ -294,6 +310,9 @@ assistants:
     gemini:
       _: Gemini-Aktivierungswort
       help: Bietet Googles Aktivierungswort „Hey Google“ an und lädt das Modell bei Auswahl herunter
+    follow_up_chime:
+      _: Ton bei Nachfrage
+      help: Spielt den Aktivierungston, wenn nach einer Antwort erneut zugehört wird
     known_voices:
       _: Nur erkannte Stimmen
       help: Startet eine Anfrage nur, wenn das Aktivierungswort zu einem eingelernten Stimmprofil passt
@@ -890,6 +909,12 @@ common:
     cancel: Abbrechen
     retry: Erneut versuchen
     save: Speichern
+  date:
+    long: '{{.Weekday}}, {{.Day}}. {{.Month}}'
+    month_day: '{{.Day}}. {{.Month}}'
+    month_year: '{{.Month}} {{.Year}}'
+    short: '{{.Day}}. {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}}, {{.Day}}. {{.ShortMonth}}'
   day:
     fri: Freitag
     mon: Montag
@@ -898,6 +923,43 @@ common:
     thu: Donnerstag
     tue: Dienstag
     wed: Mittwoch
+  day_short:
+    fri: Fr
+    mon: Mo
+    sat: Sa
+    sun: So
+    thu: Do
+    tue: Di
+    wed: Mi
+  meridiem:
+    am: AM
+    pm: PM
+  month:
+    apr: April
+    aug: August
+    dec: Dezember
+    feb: Februar
+    jan: Januar
+    jul: Juli
+    jun: Juni
+    mar: März
+    may: Mai
+    nov: November
+    oct: Oktober
+    sep: September
+  month_short:
+    apr: Apr.
+    aug: Aug.
+    dec: Dez.
+    feb: Feb.
+    jan: Jan.
+    jul: Juli
+    jun: Juni
+    mar: März
+    may: Mai
+    nov: Nov.
+    oct: Okt.
+    sep: Sept.
   states:
     connected: Verbunden
     connecting: Verbindet…
@@ -906,11 +968,53 @@ common:
     unavailable: Nicht verfügbar
     unset: Nicht eingerichtet
     waiting: Warten
+  time:
+    am: '{{.Hour}} AM'
+    am_minute: '{{.Hour}}:{{.Minute}} AM'
+    pm: '{{.Hour}} PM'
+    pm_minute: '{{.Hour}}:{{.Minute}} PM'
 controls:
   dock:
     _: Dock-Position
     hide: Dock ausblenden nach
   volume: Position der Lautstärkeleiste
+customdashboards:
+  group:
+    dashboard: Dashboard {{.N}}
+  on_screen: '{{.Page}} ({{.Screen}})'
+  option:
+    dashboard:
+      none: Keins
+      tessera: Tessera
+    icon:
+      default: Standard
+    view:
+      first: Erste Ansicht
+  page: Seite {{.N}}
+  screen:
+    dashboard: Dashboard
+    landscape: Querformat
+    portrait: Hochformat
+  setting:
+    app:
+      _: App-ID
+      help: ID für die Aktion „App öffnen“, Kleinbuchstaben, Ziffern, - und _; leer verwendet {{.ID}}
+    dashboard:
+      _: Dashboard
+      help: Home-Assistant-Dashboard oder Tessera, das die App öffnet; Keins entfernt die App
+    icon:
+      _: Symbol
+      help: Symbol in Apps und im Dock; Standard verwendet {{.Icon}}
+    name:
+      _: Name
+      help: Name der App in Apps und im Dock
+    tessera:
+      _: Tessera-Seiten ohne ausgewähltes Tessera-Dashboard unterstützen
+    view:
+      _: Ansicht
+      help: Ansicht des Dashboards oder Seite von Tessera, die geöffnet wird; leer öffnet die erste
+  tessera_page: Tessera-Seite
+  title: Eigene Dashboards
 dashboard:
   title: Dashboard
 datetime:
@@ -1022,6 +1126,7 @@ doorbell:
     chime: Klingelton der Türklingel
     door:
       events: Ereignisquelle Türklingel {{.N}}
+      full_duplex: Vollduplex-Audio Türklingel {{.N}}
       name: Name Türklingel {{.N}}
       talk: Gegensprechquelle Türklingel {{.N}}
       video: Videoquelle Türklingel {{.N}}
@@ -1085,6 +1190,9 @@ doorbell:
       events:
         _: Ereignisse
         help: 'Woher die Ereignisse der Türklingel kommen: Reolink, ONVIF, Home Assistant oder automatisch'
+      full_duplex:
+        _: Vollduplex-Audio
+        help: Den Besucher auch beim Sprechen hören. Dabei kann ein Echo entstehen.
       name:
         _: Name
         help: Türname als Titel der Türklingel-Hinweise und der Live-Ansicht
@@ -1192,6 +1300,9 @@ features:
   groups:
     _: Lautsprechergruppen
     hint: In Google Home-Lautsprechergruppen abspielen
+  iptv:
+    _: IPTV
+    hint: Server und Konto
   jellyfin:
     _: Jellyfin
     hint: Server und Anmeldung
@@ -1689,6 +1800,58 @@ ink:
   red: Rot
   theme: Design
   violet: Violett
+iptv:
+  all: Alle Sender
+  app: IPTV
+  connecting: Verbindung zum IPTV-Server…
+  empty: Keine Sender
+  expires: Konto läuft ab
+  find: Sender suchen
+  group:
+    iptv: IPTV
+  allmovies: Alle Filme
+  allshows: Alle Serien
+  cast: 'Besetzung: {{.Names}}'
+  director: 'Regie: {{.Name}}'
+  episode: 'Folge {{.N}}'
+  findmovies: Filme suchen
+  findshows: Serien suchen
+  hours: '{{.N}} Std.'
+  hours_minutes: '{{.H}} Std. {{.M}} Min.'
+  kinds: '{{.N}} Kategorien'
+  live: Live-TV
+  minutes: '{{.N}} Min.'
+  movies: Filme
+  none: Hier ist noch nichts
+  play: Abspielen
+  season: 'Staffel {{.N}}'
+  series: Serien
+  noaccount: Server, Benutzername und Passwort für IPTV in den Einstellungen eingeben
+  noguide: Kein Programm
+  nothing: Keine Sender gefunden
+  refused: Der IPTV-Server hat dieses Konto abgelehnt
+  setting:
+    password:
+      _: Passwort
+      help: Passwort deines IPTV-Kontos
+    server:
+      _: Server
+      help: Adresse des Xtream-Codes-Servers deines IPTV-Anbieters, zum Beispiel tv.example.com:8080; ohne Schema wird http angenommen
+    user_agent:
+      _: User-Agent
+      help: Playername, der bei jeder Anfrage an deinen IPTV-Anbieter gesendet wird
+    username:
+      _: Benutzername
+      help: Benutzername deines IPTV-Kontos
+  starting: startet…
+  status:
+    _: Status
+    connecting: Verbinde…
+    noaccount: Kein Konto eingerichtet
+    ready: Verbunden
+    refused: Konto abgelehnt
+    unreachable: Server nicht erreichbar
+  unreachable: IPTV-Server nicht erreichbar
 jellyfin:
   app: Jellyfin
   asking: Anmeldecode wird geholt…
@@ -1739,7 +1902,6 @@ jellyfin:
     signing: Anmeldung…
     unreachable: Server nicht erreichbar
     noserver: Kein Server eingestellt
-  cantplay: Das kann hier nicht abgespielt werden
   empty: Hier ist noch nichts
   episode: S{{.S}} E{{.E}}
   episodes: '{{.N}} Folgen'
@@ -1909,12 +2071,18 @@ media:
     mini:
       _: Mini-Player
       help: Zeigt eine kleine Player-Leiste, während Medien spielen und keine Seite offen ist
+    picture_size:
+      _: Bild-in-Bild
+      help: Breite des verkleinerten Videos in Prozent der langen Bildschirmseite; 0 zum Deaktivieren
     player:
       _: Player beim Start
       help: Ob die volle Player-Karte öffnet, wenn die Wiedergabe beginnt
     sendspin:
       _: Sendspin
       help: Betreibt den Sendspin-Player
+    tv:
+      _: Standard-TV-Dienst
+      help: Dienst, der einen Sender abspielt, wenn eine Sprachanfrage keinen nennt
 message:
   close: Schließen
 microphone:
@@ -1975,6 +2143,7 @@ music:
     radio: Radiosender
     track: Titel
   library: Mediathek
+  mine: Hier
   next: Als Nächstes abspielen
   none: Keine Music-Assistant-Lautsprecher
   nothing: Hier ist nichts
@@ -2186,7 +2355,6 @@ player:
 plex:
   app: Plex
   asking: Anmeldecode wird geholt…
-  cantplay: Das kann hier nicht abgespielt werden
   connecting: Verbindung zu Plex…
   empty: Hier ist noch nichts
   episode: S{{.S}} E{{.E}}
@@ -2869,7 +3037,6 @@ twitch:
     rating: Bewertung
     played: Zuletzt gesehen
     runtime: Laufzeit
-  cantplay: Das kann hier nicht abgespielt werden
   empty: Hier ist noch nichts
   episode: S{{.S}} E{{.E}}
   fromstart: Von vorn abspielen
@@ -3014,6 +3181,9 @@ voice:
       call_hangup:
         _: Anruf beenden
         help: Lässt Sätze von Home Assistant Assist wie „auflegen“ einen Anruf beenden oder ablehnen
+      iptv:
+        _: IPTV schauen
+        help: Lässt Sätze von Home Assistant Assist einen IPTV-Sender einschalten
       personal:
         _: Persönliche Anfragen
         help: Lässt Sätze von Home Assistant Assist wie „was steht in meinem Kalender“ oder „setze Milch auf meine Liste“ für die Person handeln, deren Stimme erkannt wurde

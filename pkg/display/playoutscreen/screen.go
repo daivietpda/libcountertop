@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"image"
 	"io"
 	"log/slog"
 	"sync"
@@ -79,6 +78,12 @@ func (s *Screen) Release(handing bool) {
 	gen := s.viewGen
 	if s.viewTimer != nil {
 		s.viewTimer.Stop()
+		s.viewTimer = nil
+	}
+	if _, small := view.SmallWindowState(); small && !handing {
+		s.mu.Unlock()
+		s.retire(gen)
+		return
 	}
 	s.viewTimer = time.AfterFunc(viewGrace, func() { s.retire(gen) })
 	s.mu.Unlock()
@@ -102,6 +107,12 @@ func (s *Screen) Say(note string) {
 	}
 }
 
+func (s *Screen) Loading(on bool) {
+	if view := s.current(); view != nil {
+		view.SetLoading(on)
+	}
+}
+
 func (s *Screen) Fail(note string) {
 	if view := s.current(); view != nil {
 		view.SetPicture(false)
@@ -119,10 +130,10 @@ func (s *Screen) Logo(raw []byte, id uint64) {
 	}
 }
 
-func (s *Screen) Backdrop(img *image.RGBA) {
+func (s *Screen) Backdrop(src string, width, height int) {
 	if view := s.current(); view != nil {
 		view.SetNote("")
-		view.SetBackdrop(ui.FromRGBA(img))
+		view.SetBackdrop(src, width, height)
 	}
 }
 
@@ -177,6 +188,8 @@ func (s *Screen) hold(c playout.Controls) (*videopage.Page, *video.Beneath) {
 		s.under.Stalled = func() { view.SetLoading(true) }
 		s.under.Resumed = func() { view.SetLoading(false) }
 		view.SlideWith(s.under.Slide)
+		view.FloatWith(s.under.Float)
+		view.TakeOverSmallWindow()
 		done := make(chan struct{})
 		s.viewDone = done
 		go func() { defer close(done); view.Run(ctx) }()

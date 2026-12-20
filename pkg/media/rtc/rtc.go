@@ -450,6 +450,14 @@ func hear(t *webrtc.TrackRemote, count *counters, play func([]int16)) {
 	}
 }
 
+func drain(t *webrtc.TrackRemote) {
+	for {
+		if _, _, err := t.ReadRTP(); err != nil {
+			return
+		}
+	}
+}
+
 func hearOpus(t *webrtc.TrackRemote, count *counters, play func([]int16)) {
 	dec, err := opus.NewDecoderWithOutput(PlayRate, PlayChannels)
 	if err != nil {

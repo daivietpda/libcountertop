@@ -4,18 +4,38 @@ import (
 	"image"
 	"sync"
 	"unsafe"
+
+	"github.com/ygelfand/libcountertop/pkg/display/graphicbuffer"
 )
 
 const livePrefix = "mem:live:"
 
+type GraphicSink interface {
+	Graphic(id uint32, g *graphicbuffer.Buffer) error
+	Drop(id uint32) error
+}
+
 type Live struct {
 	key string
 
-	mu    sync.Mutex
-	w, h  int
-	pix   []byte
-	dirty image.Rectangle
-	fresh bool
+	mu      sync.Mutex
+	w, h    int
+	pix     []byte
+	dirty   image.Rectangle
+	fresh   bool
+	graphic *graphicbuffer.Buffer
+}
+
+func (l *Live) Show(g *graphicbuffer.Buffer) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.graphic = g
+}
+
+func (l *Live) shown() *graphicbuffer.Buffer {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.graphic
 }
 
 var lives sync.Map
@@ -51,6 +71,10 @@ func (l *Live) Write(w, h int, r image.Rectangle, rgba []byte) {
 func (l *Live) WriteBGRA(w, h int, r image.Rectangle, bgra []byte, stride int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.graphic != nil {
+		l.graphic = nil
+		l.fresh = true
+	}
 	if w != l.w || h != l.h {
 		l.w, l.h = w, h
 		l.pix = make([]byte, w*h*4)
@@ -105,12 +129,57 @@ func (l *Live) take(upload func(w, h int, r image.Rectangle, pix []byte) error) 
 	}
 }
 
+func (r *Renderer) graphicPicture(g *graphicbuffer.Buffer) picture {
+	if id, ok := r.graphics[g]; ok {
+		return picture{id: id, ok: true}
+	}
+	gs, ok := r.sink.(GraphicSink)
+	if !ok {
+		return picture{}
+	}
+	id := r.imageID()
+	if err := gs.Graphic(id, g); err != nil {
+		r.free = append(r.free, id)
+		return picture{}
+	}
+	r.graphics[g] = id
+	g.Closed.Listen(func(struct{}) {
+		r.closedMu.Lock()
+		r.closed = append(r.closed, g)
+		r.closedMu.Unlock()
+		r.poke()
+	})
+	return picture{id: id, ok: true}
+}
+
+func (r *Renderer) dropClosed() {
+	r.closedMu.Lock()
+	gone := r.closed
+	r.closed = nil
+	r.closedMu.Unlock()
+	gs, _ := r.sink.(GraphicSink)
+	for _, g := range gone {
+		id, ok := r.graphics[g]
+		if !ok {
+			continue
+		}
+		delete(r.graphics, g)
+		if gs != nil {
+			_ = gs.Drop(id)
+		}
+		r.free = append(r.free, id)
+	}
+}
+
 func (r *Renderer) livePicture(src string) picture {
 	v, ok := lives.Load(src[len(livePrefix):])
 	if !ok {
 		return picture{}
 	}
 	l := v.(*Live)
+	if g := l.shown(); g != nil {
+		return r.graphicPicture(g)
+	}
 	id, ok := r.live[src]
 	if !ok {
 		id = r.imageID()

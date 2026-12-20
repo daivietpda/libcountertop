@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
 	"github.com/ygelfand/libcountertop/pkg/display/shell"
+	"github.com/ygelfand/libcountertop/pkg/hook"
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	setting "github.com/ygelfand/libcountertop/pkg/settings"
 	config "github.com/ygelfand/libcountertop/pkg/settings/schema"
@@ -33,11 +35,12 @@ type Dependencies struct {
 }
 
 func New(o Dependencies) *Card {
-	return &Card{
-		options:  o,
-		page:     &Screen{},
-		settings: NewSettings(o.Media, o.Device, o.Shell.Redraw),
-	}
+	c := &Card{options: o, page: &Screen{}}
+	c.settings = NewSettings(o.Media, o.Device, func() {
+		o.Shell.Redraw()
+		c.Changed.Emit(struct{}{})
+	})
+	return c
 }
 
 func (c *Card) Settings() *Settings             { return c.settings }
@@ -51,7 +54,17 @@ func (c *Card) SetAutoplay(on bool) { c.change("autoplay", setting.OnOff(on)) }
 
 func (c *Card) SetPlayerStart(p config.PlayerStart) { c.change("player", string(p)) }
 func (c *Card) SetMini(on bool)                     { c.change("mini", setting.OnOff(on)) }
-func (c *Card) SetBackground(on bool)               { c.change("background", setting.OnOff(on)) }
+func (c *Card) PictureSize() int                    { return c.options.Media.Read().PictureSize }
+
+func (c *Card) SetPictureSize(
+	percent int,
+) {
+	c.change("picture_size", strconv.Itoa(percent))
+}
+func (c *Card) SetBackground(on bool) { c.change("background", setting.OnOff(on)) }
+
+func (c *Card) TV() config.TVService     { return c.options.Media.Read().TV }
+func (c *Card) SetTV(s config.TVService) { c.change("tv", string(s)) }
 
 func (c *Card) change(name, value string) {
 	if err := c.settings.Change(name, value); err != nil {
@@ -90,6 +103,8 @@ const (
 )
 
 type Card struct {
+	Changed hook.Hook[struct{}]
+
 	options  Dependencies
 	settings *Settings
 	page     *Screen
@@ -182,6 +197,11 @@ func (c *Card) Follow() {
 
 func (c *Card) Open() { c.open() }
 
+func (c *Card) Active() bool {
+	now := c.options.Player.Now()
+	return now.Playing || now.Paused
+}
+
 func (c *Card) start(src Source) {
 	if c.video() {
 		slog.Info("the player opened", "by", fmt.Sprintf("%T", src), "as", "video")
@@ -217,8 +237,8 @@ func (c *Card) video() bool {
 	return true
 }
 
-func (c *Card) Left() {
-	now := c.options.Player.Now()
+func (c *Card) Left(left Source) {
+	now := left.Now()
 	if !now.Playing && !now.Paused {
 		return
 	}
@@ -226,9 +246,7 @@ func (c *Card) Left() {
 		c.raise()
 		return
 	}
-	if src := c.options.Player.Holder(); src != nil {
-		src.Stop()
-	}
+	left.Stop()
 }
 
 func (c *Card) hold() bool {

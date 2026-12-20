@@ -321,12 +321,11 @@ func (p *Player) pause(only *track) error {
 
 func (p *Player) stop(only *track, give func(playback.Source)) bool {
 	p.mu.Lock()
-	t := p.cur
-	if only != nil && only != t {
+	t, shown := p.cur, p.shown
+	if only != nil && only != t && only != shown {
 		p.mu.Unlock()
 		return true
 	}
-	shown := p.shown
 	p.cur, p.shown = nil, nil
 	p.mu.Unlock()
 	if shown != nil {
@@ -372,8 +371,15 @@ func (p *Player) seek(only *track, to time.Duration) error {
 		return fmt.Errorf("urlplayer: %s cannot seek", t.media.URL())
 	}
 	p.recount(p.Frames())
+	if h, ok := p.o.Output.(seekHolder); ok && p.showing() == t {
+		h.Seek(t, max(to, 0))
+	}
 	p.swap(p.track(t.media, t.feed, max(to, 0)), paused)
 	return nil
+}
+
+type seekHolder interface {
+	Seek(src playback.Source, to time.Duration)
 }
 
 func (p *Player) Elapsed() time.Duration {

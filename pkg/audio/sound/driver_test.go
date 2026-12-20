@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ygelfand/libcountertop/pkg/audio/mix"
 	"github.com/ygelfand/libcountertop/pkg/audio/tone"
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
@@ -20,6 +21,7 @@ func (f *fake) DuckMedia(on bool)                        { f.ducked.Store(on) }
 func (*fake) SetActive(bool)                             {}
 func (*fake) Chime(schema.Stream, float64, ...tone.Note) {}
 func (*fake) Overlay(schema.Stream, []int16)             {}
+func (*fake) Lane(schema.Stream) mix.Lane                { return mix.Lane{} }
 
 func driver() *Driver[*fake] { return NewDriver(&fake{}) }
 

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -259,7 +258,7 @@ func (a *Alarms) dayDots(id string, on alarm.Weekdays, tap func(time.Weekday)) g
 			st = clockview.Lettering(goglyph.TypefaceBold, side*0.38, pal.Background)
 			fill = pal.Accent
 		}
-		name := say.T("common.day." + strings.ToLower(day.String()[:3]))
+		name := say.DayName(day)
 		cfg := gogui.ContainerCfg{
 			ID:      fmt.Sprintf("%s-day-%d", id, day),
 			Width:   side,

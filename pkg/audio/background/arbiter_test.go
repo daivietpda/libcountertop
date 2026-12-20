@@ -59,7 +59,7 @@ func TestNewestProducerIsTheOneHeard(t *testing.T) {
 	}
 }
 
-func TestWhatWasInterruptedCarriesOn(t *testing.T) {
+func TestWhatWasTakenOverDoesNotComeBack(t *testing.T) {
 	a := &Arbiter{}
 	group, track := &producer{}, &producer{}
 
@@ -67,11 +67,11 @@ func TestWhatWasInterruptedCarriesOn(t *testing.T) {
 	a.Took(track)
 	a.Gave(track)
 
-	if group.held() {
-		t.Error("the group never came back: still standing down with nothing above it")
+	if !group.held() {
+		t.Error("the group came back after the track that took over finished")
 	}
-	if a.Playing() != group {
-		t.Error("the group is not the one being heard again")
+	if a.Playing() != nil {
+		t.Errorf("%T is heard after the track finished", a.Playing())
 	}
 }
 

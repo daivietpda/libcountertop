@@ -12,11 +12,45 @@ type Media struct {
 	Mini       bool          `json:"mini"`
 	Background bool          `json:"background"`
 	Autoplay   bool          `json:"autoplay"`
+	TV         TVService     `json:"tv"`
+
+	PictureSize int `json:"picture_size"`
 }
 
+const (
+	DefaultPictureSize = 30
+	MaxPictureSize     = 50
+)
+
 func DefaultMedia() Media {
-	return Media{DuckDB: ducking.DefaultDB, Buttons: ButtonsDynamic, Player: PlayerFull, Mini: true}
+	return Media{
+		DuckDB:      ducking.DefaultDB,
+		Buttons:     ButtonsDynamic,
+		Player:      PlayerFull,
+		Mini:        true,
+		TV:          TVYouTube,
+		PictureSize: DefaultPictureSize,
+	}
 }
+
+type TVService string
+
+const (
+	TVYouTube TVService = "youtube_tv"
+	TVIPTV    TVService = "iptv"
+)
+
+func (s TVService) Label() string {
+	switch s {
+	case TVYouTube:
+		return say.T("tv.youtube")
+	case TVIPTV:
+		return say.T("features.iptv")
+	}
+	return string(s)
+}
+
+func TVServices() []TVService { return []TVService{TVYouTube, TVIPTV} }
 
 type PlayerStart string
 

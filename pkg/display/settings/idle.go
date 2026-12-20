@@ -83,10 +83,14 @@ type PlayerStart interface {
 	SetPlayerStart(config.PlayerStart)
 	Mini() bool
 	SetMini(bool)
+	PictureSize() int
+	SetPictureSize(int)
 	Background() bool
 	SetBackground(bool)
 	Autoplay() bool
 	SetAutoplay(bool)
+	TV() config.TVService
+	SetTV(config.TVService)
 }
 
 type SponsorPages interface {

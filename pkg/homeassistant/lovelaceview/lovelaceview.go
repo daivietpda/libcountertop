@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"log/slog"
 	"net/url"
 	"strings"
@@ -68,7 +69,7 @@ type View struct {
 
 	mu       sync.Mutex
 	stop     context.CancelFunc
-	page     *engine.Page
+	page     *engine.Hidable
 	base     string
 	shown    string
 	w, h     int
@@ -102,14 +103,17 @@ func (v *View) SetShown(shown bool) {
 	}
 }
 
-func show(page *engine.Page, shown bool) {
+func show(page *engine.Hidable, shown bool) {
 	if shown {
-		page.Window.Resume()
-		_ = page.Call("Emulation.setFocusEmulationEnabled", map[string]any{"enabled": true})
+		_ = page.Show()
 		return
 	}
-	_ = page.Call("Emulation.setFocusEmulationEnabled", map[string]any{"enabled": false})
-	page.Window.Suspend()
+	_ = page.Hide(background())
+}
+
+func background() color.Color {
+	bg := gogui.CurrentTheme().Cfg.ColorBackground
+	return color.RGBA{R: bg.R, G: bg.G, B: bg.B, A: 0xff}
 }
 
 func NewView(o Options) *View {
@@ -395,13 +399,14 @@ func (v *View) session(ctx context.Context) error {
 	v.mu.Lock()
 	v.base = first.URL
 	v.mu.Unlock()
-	page, err := v.o.Engine.Open(ctx, v.o.Name)
+	page, err := v.o.Engine.OpenHidable(ctx, v.o.Name, background())
 	if err != nil {
 		return err
 	}
 	defer func() { _ = page.Close() }()
 	defer page.Events.Listen(func(e engine.Event) { v.event(ctx, page, e) })()
 	defer page.Window.Frames.Listen(v.frame)()
+	scheme := currentScheme()
 	for _, call := range []struct {
 		method string
 		params any
@@ -413,14 +418,17 @@ func (v *View) session(ctx context.Context) error {
 		{"Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": v.chromeScript()}},
 		{"Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": bridge}},
 		{"Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": v.themeScript()}},
+		{"Emulation.setEmulatedMedia", map[string]any{
+			"features": []map[string]string{{"name": "prefers-color-scheme", "value": scheme}},
+		}},
 	} {
-		if err := page.Call(call.method, call.params); err != nil {
-			return err
+		if _, err := page.Request(ctx, call.method, call.params); err != nil {
+			return fmt.Errorf("lovelaceview: %s: %w", call.method, err)
 		}
 	}
 
 	v.mu.Lock()
-	v.page, v.shown = page, v.address()
+	v.page, v.shown, v.scheme = page, v.address(), scheme
 	w, h, shown := v.w, v.h, v.shown
 	show(page, !v.hidden)
 	v.mu.Unlock()
@@ -450,9 +458,13 @@ func (v *View) session(ctx context.Context) error {
 	}
 }
 
-func (v *View) event(ctx context.Context, page *engine.Page, e engine.Event) {
+func (v *View) event(ctx context.Context, page *engine.Hidable, e engine.Event) {
 	if e.Method == "Page.frameNavigated" {
 		v.navigated(page, e.Params)
+		return
+	}
+	if e.Method == "Page.loadEventFired" {
+		safe.Go("dashboard history", func() { forget(ctx, page) })
 		return
 	}
 	if e.Method != "Runtime.bindingCalled" {
@@ -488,7 +500,7 @@ func (v *View) event(ctx context.Context, page *engine.Page, e engine.Event) {
 	}
 }
 
-func (v *View) grant(ctx context.Context, page *engine.Page) {
+func (v *View) grant(ctx context.Context, page *engine.Hidable) {
 	if v.o.Token == nil {
 		answer(page, setToken+"(false)")
 		return
@@ -515,11 +527,11 @@ func (v *View) grant(ctx context.Context, page *engine.Page) {
 	answer(page, fmt.Sprintf("%s(true, %s)", setToken, body))
 }
 
-func answer(page *engine.Page, call string) {
+func answer(page *engine.Hidable, call string) {
 	_ = page.Call("Runtime.evaluate", map[string]any{"expression": "window." + call})
 }
 
-func (v *View) navigated(page *engine.Page, raw json.RawMessage) {
+func (v *View) navigated(page *engine.Hidable, raw json.RawMessage) {
 	var nav struct {
 		Frame struct {
 			ParentID    string `json:"parentId"`
@@ -535,9 +547,6 @@ func (v *View) navigated(page *engine.Page, raw json.RawMessage) {
 	if nav.Frame.Unreachable == "" {
 		v.healing, v.wait = v.failed, 0
 		v.mu.Unlock()
-		if page != nil {
-			_ = page.Call("Page.resetNavigationHistory", nil)
-		}
 		return
 	}
 	v.failed, v.healing = true, false
@@ -549,7 +558,13 @@ func (v *View) navigated(page *engine.Page, raw json.RawMessage) {
 	v.redraw()
 }
 
-func (v *View) again(page *engine.Page) {
+func forget(ctx context.Context, page *engine.Hidable) {
+	if _, err := page.Request(ctx, "Page.resetNavigationHistory", nil); err != nil {
+		slog.Warn("the dashboard page kept its history", "err", err)
+	}
+}
+
+func (v *View) again(page *engine.Hidable) {
 	v.mu.Lock()
 	current, shown := v.page == page, v.shown
 	v.mu.Unlock()
@@ -618,13 +633,17 @@ func (v *View) frame(f compositor.Frame) {
 		v.failed, v.healing = false, false
 	}
 	v.mu.Unlock()
-	damage := f.Damage
-	if healed {
-		damage = []image.Rectangle{image.Rect(0, 0, f.Width, f.Height)}
-	}
-	for _, r := range damage {
-		if !r.Empty() {
-			v.live.WriteBGRA(f.Width, f.Height, r, f.Pixels, f.Stride)
+	if f.Graphic != nil {
+		v.live.Show(f.Graphic)
+	} else {
+		damage := f.Damage
+		if healed {
+			damage = []image.Rectangle{image.Rect(0, 0, f.Width, f.Height)}
+		}
+		for _, r := range damage {
+			if !r.Empty() {
+				v.live.WriteBGRA(f.Width, f.Height, r, f.Pixels, f.Stride)
+			}
 		}
 	}
 	v.mu.Lock()

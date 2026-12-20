@@ -24,7 +24,7 @@ const (
 
 type Arbiter struct {
 	mu       sync.Mutex
-	stack    []Producer
+	playing  Producer
 	paused   map[Producer]bool
 	hold     Hold
 	ducks    int
@@ -50,8 +50,7 @@ func (a *Arbiter) Paused(p Producer, on bool) {
 }
 
 func (a *Arbiter) busy() bool {
-	top := a.top()
-	return a.hold != Free || top != nil && !a.paused[top]
+	return a.hold != Free || a.playing != nil && !a.paused[a.playing]
 }
 
 func (a *Arbiter) resound() {
@@ -69,11 +68,11 @@ func (a *Arbiter) Took(p Producer) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	a.drop(p)
-	if stood := a.top(); stood != nil && stood != p {
+	if stood := a.playing; stood != nil && stood != p {
 		slog.Debug("background handover", "from", kind(stood), "to", kind(p))
+		stood.Stand(true)
 	}
-	a.stack = append(a.stack, p)
+	a.playing = p
 	a.tell()
 	a.resound()
 }
@@ -82,13 +81,10 @@ func (a *Arbiter) Gave(p Producer) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	a.drop(p)
-	if now := a.top(); now != nil && a.hold == Free {
-		slog.Debug("background resumed", "who", kind(now), "after", kind(p))
+	if a.playing == p {
+		a.playing = nil
 	}
-
 	delete(a.paused, p)
-	p.Stand(false)
 	a.tell()
 	a.resound()
 }
@@ -116,8 +112,7 @@ func (a *Arbiter) Owns(p Producer) bool {
 	if a.hold == Exclusive || a.hold == Shared && !mixes(p) {
 		return false
 	}
-	top := a.top()
-	return top == nil || top == p
+	return a.playing == nil || a.playing == p
 }
 
 func (a *Arbiter) Duck() (release func()) {
@@ -155,35 +150,18 @@ func (a *Arbiter) Playing() Producer {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	return a.top()
+	return a.playing
 }
 
 func (a *Arbiter) tell() {
-	top := a.top()
-	for _, p := range a.stack {
-		p.Stand(a.hold == Exclusive || p != top || a.hold == Shared && !mixes(p))
+	if p := a.playing; p != nil {
+		p.Stand(a.hold == Exclusive || a.hold == Shared && !mixes(p))
 	}
 }
 
 func mixes(p Producer) bool {
 	m, ok := p.(AnnouncementMixer)
 	return ok && m.MixAnnouncements()
-}
-
-func (a *Arbiter) top() Producer {
-	if len(a.stack) == 0 {
-		return nil
-	}
-	return a.stack[len(a.stack)-1]
-}
-
-func (a *Arbiter) drop(p Producer) {
-	for i, have := range a.stack {
-		if have == p {
-			a.stack = append(a.stack[:i], a.stack[i+1:]...)
-			return
-		}
-	}
 }
 
 func kind(p Producer) string {

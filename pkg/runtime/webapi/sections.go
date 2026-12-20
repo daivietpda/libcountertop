@@ -46,7 +46,7 @@ var sections = []section{
 	{"settings.assistants", tierVoice, []string{"assistants", "ring"}},
 
 	{"settings.features", tierApplications, []string{
-		"youtube", "tv", "calendar", "todo", "mealie", "jellyfin", "twitch",
+		"youtube", "tv", "calendar", "todo", "mealie", "jellyfin", "twitch", "iptv",
 	}},
 }
 
@@ -94,9 +94,7 @@ type note struct {
 }
 
 // notes are by the section's label; a note with no words is left out.
-var notes = map[string]note{
-	"customdashboards.title": {key: "customdashboards.note", onRestart: true},
-}
+var notes = map[string]note{}
 
 func noteOf(key string) (text string, onRestart bool) {
 	n, ok := notes[key]

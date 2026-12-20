@@ -19,6 +19,7 @@ type Player interface {
 	SetActive(on bool)
 	Chime(s schema.Stream, level float64, notes ...tone.Note)
 	Overlay(s schema.Stream, samples []int16)
+	Lane(s schema.Stream) mix.Lane
 }
 
 type Background interface {
@@ -114,6 +115,13 @@ func (d *Driver[P]) Sound(s schema.Stream, level float64, snd tone.Sound) {
 		}
 		p.Chime(s, level, snd.Notes...)
 	})
+}
+
+func (d *Driver[P]) ClearStream(s schema.Stream) {
+	if d == nil {
+		return
+	}
+	d.p.Lane(s).Drain()
 }
 
 func (d *Driver[P]) Silence() {

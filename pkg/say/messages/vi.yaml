@@ -90,6 +90,17 @@ actions:
       bare: cúp máy
       call: (cúp|tắt) [cuộc] (gọi|điện thoại)
       end: (kết thúc|từ chối) cuộc gọi
+  iptv:
+    _: Xem IPTV
+    account: Hãy thiết lập IPTV trên thiết bị này trước
+    channel: Hãy nói tên kênh
+    ending: trên iptv
+    failed: Không kết nối được máy chủ IPTV
+    playing: Đang phát {{.Channel}}
+    sentence:
+      watch: (xem|mở) {channel}
+      watch_service: (xem|mở) {channel} trên iptv
+    unknown: Tôi không tìm thấy {{.Channel}} trên IPTV
   personal:
     _: Yêu cầu cá nhân
     reply:
@@ -150,6 +161,7 @@ actions:
   youtube_tv:
     _: Xem YouTube TV
     channel: Đọc tên kênh hoặc chương trình
+    ending: trên youtube tv
     device: Không có thiết bị nào tên {{.Device}}
     here:
       _: Đang phát {{.Show}} trên {{.Channel}}
@@ -158,6 +170,7 @@ actions:
     sentence:
       watch: (xem|mở) {channel}
       watch_on: (xem|mở) {channel} trên {device}
+      watch_service: (xem|mở) {channel} trên youtube tv
     unknown: Tôi đã tìm {{.Channel}} trên YouTube TV, nhưng kênh không khả dụng hoặc không thể phát lúc này
     watching:
       _: Đang phát {{.Show}} trên {{.Channel}} trên {{.Device}}
@@ -254,10 +267,13 @@ apps:
   setting:
     icons:
       _: "Cỡ biểu tượng"
-      help: "Kích thước biểu tượng trên màn hình Ứng dụng; tự thu nhỏ nếu không đủ chỗ"
+      help: "Kích thước biểu tượng trên màn hình Ứng dụng"
     dock:
       _: Ứng dụng trên dock
       help: Mã ứng dụng trên dock, cách nhau bằng dấu phẩy, theo thứ tự ứng dụng
+    hidden:
+      _: Ứng dụng ẩn
+      help: Mã ứng dụng không hiện trong danh sách ứng dụng và trên dock, cách nhau bằng dấu phẩy
     order:
       _: Thứ tự ứng dụng
       help: Mã ứng dụng xếp đầu, cách nhau bằng dấu phẩy, theo thứ tự này; các ứng dụng khác theo sau
@@ -294,6 +310,9 @@ assistants:
     gemini:
       _: Từ đánh thức Gemini
       help: Cung cấp từ đánh thức "Hey Google" của Google, tải mô hình khi được chọn
+    follow_up_chime:
+      _: Âm báo hỏi tiếp
+      help: Phát âm báo đánh thức khi nghe tiếp sau một câu trả lời
     known_voices:
       _: Chỉ giọng nói đã nhận diện
       help: Chỉ bắt đầu yêu cầu khi từ đánh thức khớp với hồ sơ giọng nói đã đăng ký
@@ -890,6 +909,12 @@ common:
     cancel: Hủy
     retry: Thử lại
     save: Lưu
+  date:
+    long: '{{.Weekday}}, {{.Day}} {{.Month}}'
+    month_day: '{{.Day}} {{.Month}}'
+    month_year: '{{.Month}} năm {{.Year}}'
+    short: '{{.Day}} {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}}, {{.Day}} {{.ShortMonth}}'
   day:
     fri: Thứ Sáu
     mon: Thứ Hai
@@ -898,6 +923,43 @@ common:
     thu: Thứ Năm
     tue: Thứ Ba
     wed: Thứ Tư
+  day_short:
+    fri: T6
+    mon: T2
+    sat: T7
+    sun: CN
+    thu: T5
+    tue: T3
+    wed: T4
+  meridiem:
+    am: SA
+    pm: CH
+  month:
+    apr: tháng 4
+    aug: tháng 8
+    dec: tháng 12
+    feb: tháng 2
+    jan: tháng 1
+    jul: tháng 7
+    jun: tháng 6
+    mar: tháng 3
+    may: tháng 5
+    nov: tháng 11
+    oct: tháng 10
+    sep: tháng 9
+  month_short:
+    apr: thg 4
+    aug: thg 8
+    dec: thg 12
+    feb: thg 2
+    jan: thg 1
+    jul: thg 7
+    jun: thg 6
+    mar: thg 3
+    may: thg 5
+    nov: thg 11
+    oct: thg 10
+    sep: thg 9
   states:
     connected: Đã kết nối
     connecting: Đang kết nối…
@@ -906,11 +968,53 @@ common:
     unavailable: Không khả dụng
     unset: Chưa thiết lập
     waiting: Đang chờ
+  time:
+    am: '{{.Hour}} giờ SA'
+    am_minute: '{{.Hour}}:{{.Minute}} SA'
+    pm: '{{.Hour}} giờ CH'
+    pm_minute: '{{.Hour}}:{{.Minute}} CH'
 controls:
   dock:
     _: Vị trí dock
     hide: Ẩn dock sau
   volume: Vị trí bảng âm lượng
+customdashboards:
+  group:
+    dashboard: Bảng điều khiển {{.N}}
+  on_screen: '{{.Page}} ({{.Screen}})'
+  option:
+    dashboard:
+      none: Không có
+      tessera: Tessera
+    icon:
+      default: Mặc định
+    view:
+      first: Chế độ xem đầu tiên
+  page: Trang {{.N}}
+  screen:
+    dashboard: Bảng điều khiển
+    landscape: Ngang
+    portrait: Dọc
+  setting:
+    app:
+      _: ID ứng dụng
+      help: ID cho hành động mở ứng dụng, chữ thường, chữ số, - và _; để trống dùng {{.ID}}
+    dashboard:
+      _: Bảng điều khiển
+      help: Bảng điều khiển Home Assistant hoặc Tessera mà ứng dụng mở; Không có sẽ gỡ ứng dụng
+    icon:
+      _: Biểu tượng
+      help: Biểu tượng trong Ứng dụng và dock; Mặc định dùng {{.Icon}}
+    name:
+      _: Tên
+      help: Tên ứng dụng trong Ứng dụng và dock
+    tessera:
+      _: Hỗ trợ trang Tessera khi chưa chọn bảng điều khiển Tessera
+    view:
+      _: Chế độ xem
+      help: Chế độ xem của bảng điều khiển hoặc trang Tessera để mở; để trống mở mục đầu tiên
+  tessera_page: Trang Tessera
+  title: Bảng điều khiển tùy chỉnh
 dashboard:
   title: Bảng điều khiển
 datetime:
@@ -1022,6 +1126,7 @@ doorbell:
     chime: Âm thanh chuông cửa
     door:
       events: Nguồn sự kiện chuông cửa {{.N}}
+      full_duplex: Âm thanh song công chuông cửa {{.N}}
       name: Tên chuông cửa {{.N}}
       talk: Nguồn nói chuyện chuông cửa {{.N}}
       video: Nguồn video chuông cửa {{.N}}
@@ -1085,6 +1190,9 @@ doorbell:
       events:
         _: Sự kiện
         help: 'Nguồn sự kiện chuông cửa: Reolink, ONVIF, Home Assistant hoặc tự động'
+      full_duplex:
+        _: Âm thanh song công
+        help: Vẫn nghe được khách khi bạn nói. Có thể có tiếng vọng.
       name:
         _: Tên
         help: Tên cửa hiển thị làm tiêu đề cảnh báo và chế độ xem trực tiếp
@@ -1192,6 +1300,9 @@ features:
   groups:
     _: Nhóm loa
     hint: Phát trong nhóm loa Google Home
+  iptv:
+    _: IPTV
+    hint: Máy chủ và tài khoản
   jellyfin:
     _: Jellyfin
     hint: Máy chủ và đăng nhập
@@ -1689,6 +1800,58 @@ ink:
   red: Đỏ
   theme: Giao diện
   violet: Tím
+iptv:
+  all: Tất cả kênh
+  app: IPTV
+  connecting: Đang kết nối máy chủ IPTV…
+  empty: Không có kênh
+  expires: Tài khoản hết hạn
+  find: Tìm kênh
+  group:
+    iptv: IPTV
+  allmovies: Tất cả phim
+  allshows: Tất cả phim bộ
+  cast: 'Diễn viên: {{.Names}}'
+  director: 'Đạo diễn: {{.Name}}'
+  episode: 'Tập {{.N}}'
+  findmovies: Tìm phim
+  findshows: Tìm phim bộ
+  hours: '{{.N}} giờ'
+  hours_minutes: '{{.H}} giờ {{.M}} phút'
+  kinds: '{{.N}} danh mục'
+  live: Truyền hình trực tiếp
+  minutes: '{{.N}} phút'
+  movies: Phim
+  none: Chưa có gì ở đây
+  play: Phát
+  season: 'Mùa {{.N}}'
+  series: Phim bộ
+  noaccount: Nhập máy chủ, tên người dùng và mật khẩu IPTV trong Cài đặt
+  noguide: Không có lịch phát sóng
+  nothing: Không tìm thấy kênh
+  refused: Máy chủ IPTV đã từ chối tài khoản này
+  setting:
+    password:
+      _: Mật khẩu
+      help: Mật khẩu tài khoản IPTV của bạn
+    server:
+      _: Máy chủ
+      help: Địa chỉ máy chủ Xtream Codes của nhà cung cấp IPTV, ví dụ tv.example.com:8080; không có giao thức thì dùng http
+    user_agent:
+      _: User agent
+      help: Tên trình phát gửi tới nhà cung cấp IPTV trong mỗi yêu cầu
+    username:
+      _: Tên người dùng
+      help: Tên người dùng tài khoản IPTV của bạn
+  starting: đang mở…
+  status:
+    _: Trạng thái
+    connecting: Đang kết nối…
+    noaccount: Chưa có tài khoản
+    ready: Đã kết nối
+    refused: Tài khoản bị từ chối
+    unreachable: Không kết nối được máy chủ
+  unreachable: Không kết nối được máy chủ IPTV
 jellyfin:
   app: Jellyfin
   asking: Đang lấy mã đăng nhập…
@@ -1739,7 +1902,6 @@ jellyfin:
     signing: Đang đăng nhập…
     unreachable: Không kết nối được máy chủ
     noserver: Chưa đặt máy chủ
-  cantplay: Không thể phát nội dung này ở đây
   empty: Chưa có gì ở đây
   episode: S{{.S}} E{{.E}}
   episodes: '{{.N}} tập'
@@ -1909,12 +2071,18 @@ media:
     mini:
       _: Trình phát thu nhỏ
       help: Hiển thị thanh trình phát nhỏ khi đang phát và không có trang nào mở
+    picture_size:
+      _: Hình trong hình
+      help: Chiều rộng của video thu nhỏ, tính theo phần trăm cạnh dài của màn hình; 0 để tắt
     player:
       _: Trình phát khi khởi động
       help: Có mở thẻ trình phát đầy đủ khi bắt đầu phát hay không
     sendspin:
       _: Sendspin
       help: Chạy trình phát Sendspin
+    tv:
+      _: Dịch vụ TV mặc định
+      help: Dịch vụ phát kênh khi yêu cầu bằng giọng nói không nêu tên dịch vụ
 message:
   close: Đóng
 microphone:
@@ -1975,6 +2143,7 @@ music:
     radio: Đài phát thanh
     track: Bài hát
   library: Thư viện
+  mine: Ở đây
   next: Phát tiếp
   none: Không có loa Music Assistant
   nothing: Không có gì ở đây
@@ -2188,7 +2357,6 @@ player:
 plex:
   app: Plex
   asking: Đang lấy mã đăng nhập…
-  cantplay: Không thể phát nội dung này ở đây
   connecting: Đang kết nối Plex…
   empty: Chưa có gì ở đây
   episode: S{{.S}} E{{.E}}
@@ -2871,7 +3039,6 @@ twitch:
     rating: Đánh giá
     played: Xem gần đây
     runtime: Thời lượng
-  cantplay: Không thể phát nội dung này ở đây
   empty: Chưa có gì ở đây
   episode: S{{.S}} E{{.E}}
   fromstart: Phát từ đầu
@@ -3017,6 +3184,9 @@ voice:
       call_hangup:
         _: Gác máy
         help: Cho phép câu lệnh Home Assistant Assist như "hang up" kết thúc hoặc từ chối cuộc gọi
+      iptv:
+        _: Xem IPTV
+        help: Cho phép câu lệnh Home Assistant Assist mở một kênh IPTV
       personal:
         _: Yêu cầu cá nhân
         help: Cho phép câu lệnh Home Assistant Assist như "lịch của tôi có gì" hoặc "thêm sữa vào danh sách của tôi" thực hiện cho người được nhận diện giọng nói

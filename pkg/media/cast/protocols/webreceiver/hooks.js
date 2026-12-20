@@ -513,13 +513,18 @@
     if (typeof r.t === "number" && !s.seeking) mark(s, r.t);
     if (typeof r.frames === "number") s.frames = r.frames;
     switch (r.ev) {
-      case "meta":
+      case "meta": {
         if (!s.ms) s.duration = r.duration > 0 ? r.duration : announced() || Infinity;
-        s.w = r.w || 0; s.h = r.h || 0; s.ready = 4;
-        fire(el, "durationchange", "loadedmetadata", "loadeddata", "canplay", "canplaythrough");
+        const w = r.w || 0, h = r.h || 0;
+        const resized = w !== s.w || h !== s.h;
+        s.w = w; s.h = h; s.ready = 4;
+        fire(el, "durationchange");
+        if (resized) fire(el, "resize");
+        fire(el, "loadedmetadata", "loadeddata", "canplay", "canplaythrough");
         if (s.pending !== null) { order({ op: "seek", t: s.pending }); s.pending = null; }
         if (el.autoplay && s.paused) el.play();
         break;
+      }
       case "time":
         if (!s.paused && !s.waiting && !s.starting) fire(el, "timeupdate");
         break;

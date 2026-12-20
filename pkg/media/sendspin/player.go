@@ -34,9 +34,6 @@ type Player struct {
 
 	playing track
 	group   string
-	// stopped hides a track the person stopped on the screen until the group plays again,
-	// because Music Assistant keeps the paused track's metadata after a stop.
-	stopped bool
 	shuffle bool
 	repeat  nowplaying.Repeat
 
@@ -98,6 +95,8 @@ const (
 	statePlaying = "playing"
 )
 
+const clockWait = 30 * time.Second
+
 func (p *Player) Name() string { return "sendspin" }
 
 func (p *Player) Entities() []esphome.Entity {
@@ -110,9 +109,13 @@ func (p *Player) Play()  { p.tell("play") }
 func (p *Player) Pause() { p.tell("pause") }
 func (p *Player) Stop() {
 	p.mu.Lock()
-	p.stopped = true
+	s := p.joined
 	p.mu.Unlock()
-	p.changed()
+	if s != nil {
+		s.Quiet()
+	}
+	p.options.Media.Ended(p)
+	p.options.Media.Release(p)
 	p.tell("stop", "pause")
 }
 
@@ -157,9 +160,6 @@ func (p *Player) tell(want ...string) {
 func (p *Player) Playing() (playing, paused bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.stopped {
-		return false, false
-	}
 	paused = p.group == "paused" || p.group == "stopped" && p.playing.Title != ""
 	return p.state.Get() == statePlaying && !paused, paused
 }
@@ -260,9 +260,6 @@ func (p *Player) setState(state string) {
 func (p *Player) grouped(state string) {
 	p.mu.Lock()
 	p.group = state
-	if state == "playing" {
-		p.stopped = false
-	}
 	p.mu.Unlock()
 	p.changed()
 }
@@ -314,6 +311,10 @@ func (p *Player) Run(ctx context.Context) error {
 	unwatch := p.options.Clock.WatchSteps(p.stepped)
 	defer unwatch()
 	defer p.stop()
+
+	if !p.options.Clock.WaitSet(ctx, clockWait) {
+		slog.Info("starting sendspin before the clock is set", "waited", clockWait)
+	}
 
 	for {
 		p.settle(ctx)
@@ -412,6 +413,7 @@ type Media interface {
 }
 type Clock interface {
 	WatchSteps(func(time.Duration)) func()
+	WaitSet(ctx context.Context, most time.Duration) bool
 }
 type Queue interface {
 	Ahead(nowplaying.Now) []nowplaying.Track
