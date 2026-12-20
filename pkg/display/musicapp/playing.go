@@ -54,7 +54,7 @@ func (a *App) playing(
 			a.cover(now.Picture, side),
 		}, append(text,
 			a.transport(s, now, reach),
-			a.slider("music-volume", s, room),
+			a.slider("music-volume", s, gogui.FixedFit, room),
 		)...),
 	})
 	queue := a.queue(w, s, reach)
@@ -147,7 +147,12 @@ func (a *App) transport(
 	})
 }
 
-func (a *App) slider(id string, s *musicassistant.Speaker, width float32) gogui.View {
+func (a *App) slider(
+	id string,
+	s *musicassistant.Speaker,
+	sizing gogui.Sizing,
+	width float32,
+) gogui.View {
 	reach := style.Reach()
 	glyph := gogui.CurrentTheme().TextStyleIconMedium
 	glyph.Family, glyph.Size = icons.Family, reach*0.5
@@ -166,7 +171,7 @@ func (a *App) slider(id string, s *musicassistant.Speaker, width float32) gogui.
 	}))
 	return gogui.Row(gogui.ContainerCfg{
 		Width:   width,
-		Sizing:  gogui.FixedFit,
+		Sizing:  sizing,
 		Padding: gogui.NoPadding,
 		Spacing: gogui.SpacingSmall,
 		VAlign:  gogui.VAlignMiddle,
