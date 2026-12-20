@@ -96,7 +96,12 @@ func TestNoiseStopsWhatPlaysWithoutOpeningThePlayer(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	p.Start(ctx)
-	t.Cleanup(func() { cancel(); p.Close() })
+	t.Cleanup(func() {
+		cancel()
+		if err := p.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	cast := &stopped{peer: peer{kind: FromCast}}
 	p.Began(cast)
 	opened := 0
