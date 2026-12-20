@@ -290,6 +290,10 @@ var Shared = Coverage{
 		"Dial.Video":  "the DIAL lounge's YouTube screen, issued by YouTube",
 		"Dial.TV":     "the DIAL lounge's YouTube TV screen, issued by YouTube",
 
+		"Dial.MusicSecret": "the YouTube Music screen's secret, issued by YouTube with it",
+		"Dial.VideoSecret": "the YouTube screen's secret, issued by YouTube with it",
+		"Dial.TVSecret":    "the YouTube TV screen's secret, issued by YouTube with it",
+
 		"Time.Home":   "not wired yet",
 		"Time.Chosen": "not wired yet",
 

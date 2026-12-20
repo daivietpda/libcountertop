@@ -24,11 +24,17 @@ func DefaultCast() Cast {
 }
 
 type Lounge struct {
-	Device string `json:"device,omitempty"`
-	Music  string `json:"music,omitempty"`
-	Video  string `json:"video,omitempty"`
+	Device      string `json:"device,omitempty"`
+	Music       string `json:"music,omitempty"`
+	MusicSecret string `json:"music_secret,omitempty"`
+	Video       string `json:"video,omitempty"`
+	VideoSecret string `json:"video_secret,omitempty"`
 
 	OnDemand bool `json:"onDemand,omitempty"`
+}
+
+type LoungeScreen struct {
+	ID, Secret string
 }
 
 func MigrateLounge(data []byte, lounge *Lounge) error {

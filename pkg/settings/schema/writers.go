@@ -104,16 +104,25 @@ type LoungeWriter struct{ s storage.Section[Lounge] }
 
 func NewLoungeWriter(s storage.Section[Lounge]) LoungeWriter { return LoungeWriter{s: s} }
 
-func (w LoungeWriter) Screens(device, music, video string) error {
-	return w.s.Update(func(l *Lounge) { l.Device, l.Music, l.Video = device, music, video })
+func (w LoungeWriter) Screens(device string, music, video LoungeScreen) error {
+	return w.s.Update(func(l *Lounge) {
+		l.Device = device
+		l.Music, l.MusicSecret = music.ID, music.Secret
+		l.Video, l.VideoSecret = video.ID, video.Secret
+	})
 }
 
 type DialWriter struct{ s storage.Section[Dial] }
 
 func NewDialWriter(s storage.Section[Dial]) DialWriter { return DialWriter{s: s} }
 
-func (w DialWriter) Screens(device, music, video, tv string) error {
-	return w.s.Update(func(d *Dial) { d.Device, d.Music, d.Video, d.TV = device, music, video, tv })
+func (w DialWriter) Screens(device string, music, video, tv LoungeScreen) error {
+	return w.s.Update(func(d *Dial) {
+		d.Device = device
+		d.Music, d.MusicSecret = music.ID, music.Secret
+		d.Video, d.VideoSecret = video.ID, video.Secret
+		d.TV, d.TVSecret = tv.ID, tv.Secret
+	})
 }
 
 type ClockWriter struct{ s storage.Section[Clock] }
