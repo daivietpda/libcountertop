@@ -114,6 +114,8 @@ func (p *Player) Stop() {
 	if s != nil {
 		s.Quiet()
 	}
+	p.options.Media.Ended(p)
+	p.options.Media.Release(p)
 	p.tell("stop", "pause")
 }
 
@@ -182,7 +184,7 @@ func (p *Player) Now() nowplaying.Now {
 		Length:  p.length,
 		Shuffle: p.shuffle,
 		Repeat:  p.repeat,
-		Can:     nowplaying.CanPause | nowplaying.CanNext | nowplaying.CanPrevious,
+		Can:     nowplaying.CanPause | nowplaying.CanStop | nowplaying.CanNext | nowplaying.CanPrevious,
 	}
 	joined := p.joined
 	p.mu.Unlock()
