@@ -883,10 +883,6 @@ clock:
   group:
     clock: Clock
   hours: Use 24-hour format
-  reading:
-    am: AM
-    date: '{{.Weekday}}, {{.Day}} {{.Month}}'
-    pm: PM
   setting:
     align:
       _: Clock horizontal position
@@ -919,6 +915,12 @@ common:
     cancel: Cancel
     retry: Try again
     save: Save
+  date:
+    long: '{{.Weekday}}, {{.Month}} {{.Day}}'
+    month_day: '{{.Month}} {{.Day}}'
+    month_year: '{{.Month}} {{.Year}}'
+    short: '{{.ShortMonth}} {{.Day}}'
+    short_weekday: '{{.ShortWeekday}}, {{.ShortMonth}} {{.Day}}'
   day:
     fri: Friday
     mon: Monday
@@ -927,6 +929,17 @@ common:
     thu: Thursday
     tue: Tuesday
     wed: Wednesday
+  day_short:
+    fri: Fri
+    mon: Mon
+    sat: Sat
+    sun: Sun
+    thu: Thu
+    tue: Tue
+    wed: Wed
+  meridiem:
+    am: AM
+    pm: PM
   month:
     apr: April
     aug: August
@@ -940,6 +953,19 @@ common:
     nov: November
     oct: October
     sep: September
+  month_short:
+    apr: Apr
+    aug: Aug
+    dec: Dec
+    feb: Feb
+    jan: Jan
+    jul: Jul
+    jun: Jun
+    mar: Mar
+    may: May
+    nov: Nov
+    oct: Oct
+    sep: Sep
   states:
     connected: Connected
     connecting: Connecting…
@@ -948,6 +974,11 @@ common:
     unavailable: Unavailable
     unset: Not set up
     waiting: Waiting
+  time:
+    am: '{{.Hour}}am'
+    am_minute: '{{.Hour}}:{{.Minute}}am'
+    pm: '{{.Hour}}pm'
+    pm_minute: '{{.Hour}}:{{.Minute}}pm'
 controls:
   dock:
     _: Dock position

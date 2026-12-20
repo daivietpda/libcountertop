@@ -877,10 +877,6 @@ clock:
   group:
     clock: Uhr
   hours: 24-Stunden-Format
-  reading:
-    am: AM
-    date: '{{.Weekday}}, {{.Day}}. {{.Month}}'
-    pm: PM
   setting:
     align:
       _: Horizontale Position der Uhr
@@ -913,6 +909,12 @@ common:
     cancel: Abbrechen
     retry: Erneut versuchen
     save: Speichern
+  date:
+    long: '{{.Weekday}}, {{.Day}}. {{.Month}}'
+    month_day: '{{.Day}}. {{.Month}}'
+    month_year: '{{.Month}} {{.Year}}'
+    short: '{{.Day}}. {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}}, {{.Day}}. {{.ShortMonth}}'
   day:
     fri: Freitag
     mon: Montag
@@ -921,6 +923,17 @@ common:
     thu: Donnerstag
     tue: Dienstag
     wed: Mittwoch
+  day_short:
+    fri: Fr
+    mon: Mo
+    sat: Sa
+    sun: So
+    thu: Do
+    tue: Di
+    wed: Mi
+  meridiem:
+    am: AM
+    pm: PM
   month:
     apr: April
     aug: August
@@ -934,6 +947,19 @@ common:
     nov: November
     oct: Oktober
     sep: September
+  month_short:
+    apr: Apr.
+    aug: Aug.
+    dec: Dez.
+    feb: Feb.
+    jan: Jan.
+    jul: Juli
+    jun: Juni
+    mar: März
+    may: Mai
+    nov: Nov.
+    oct: Okt.
+    sep: Sept.
   states:
     connected: Verbunden
     connecting: Verbindet…
@@ -942,6 +968,11 @@ common:
     unavailable: Nicht verfügbar
     unset: Nicht eingerichtet
     waiting: Warten
+  time:
+    am: '{{.Hour}} AM'
+    am_minute: '{{.Hour}}:{{.Minute}} AM'
+    pm: '{{.Hour}} PM'
+    pm_minute: '{{.Hour}}:{{.Minute}} PM'
 controls:
   dock:
     _: Dock-Position

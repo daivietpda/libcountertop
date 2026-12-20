@@ -877,10 +877,6 @@ clock:
   group:
     clock: Klok
   hours: 24-uursnotatie
-  reading:
-    am: a.m.
-    date: '{{.Weekday}} {{.Day}} {{.Month}}'
-    pm: p.m.
   setting:
     align:
       _: Horizontale positie van de klok
@@ -913,6 +909,12 @@ common:
     cancel: Annuleren
     retry: Opnieuw proberen
     save: Opslaan
+  date:
+    long: '{{.Weekday}} {{.Day}} {{.Month}}'
+    month_day: '{{.Day}} {{.Month}}'
+    month_year: '{{.Month}} {{.Year}}'
+    short: '{{.Day}} {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}} {{.Day}} {{.ShortMonth}}'
   day:
     fri: Vrijdag
     mon: Maandag
@@ -921,6 +923,17 @@ common:
     thu: Donderdag
     tue: Dinsdag
     wed: Woensdag
+  day_short:
+    fri: Vr
+    mon: Ma
+    sat: Za
+    sun: Zo
+    thu: Do
+    tue: Di
+    wed: Wo
+  meridiem:
+    am: a.m.
+    pm: p.m.
   month:
     apr: april
     aug: augustus
@@ -934,6 +947,19 @@ common:
     nov: november
     oct: oktober
     sep: september
+  month_short:
+    apr: apr
+    aug: aug
+    dec: dec
+    feb: feb
+    jan: jan
+    jul: jul
+    jun: jun
+    mar: mrt
+    may: mei
+    nov: nov
+    oct: okt
+    sep: sep
   states:
     connected: Verbonden
     connecting: Verbinden…
@@ -942,6 +968,11 @@ common:
     unavailable: Niet beschikbaar
     unset: Niet ingesteld
     waiting: Wachten
+  time:
+    am: '{{.Hour}} a.m.'
+    am_minute: '{{.Hour}}:{{.Minute}} a.m.'
+    pm: '{{.Hour}} p.m.'
+    pm_minute: '{{.Hour}}:{{.Minute}} p.m.'
 controls:
   dock:
     _: Positie van het dock

@@ -877,10 +877,6 @@ clock:
   group:
     clock: Đồng hồ
   hours: Dùng định dạng 24 giờ
-  reading:
-    am: SA
-    date: '{{.Weekday}}, {{.Day}} {{.Month}}'
-    pm: CH
   setting:
     align:
       _: Vị trí ngang đồng hồ
@@ -913,6 +909,12 @@ common:
     cancel: Hủy
     retry: Thử lại
     save: Lưu
+  date:
+    long: '{{.Weekday}}, {{.Day}} {{.Month}}'
+    month_day: '{{.Day}} {{.Month}}'
+    month_year: '{{.Month}} năm {{.Year}}'
+    short: '{{.Day}} {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}}, {{.Day}} {{.ShortMonth}}'
   day:
     fri: Thứ Sáu
     mon: Thứ Hai
@@ -921,6 +923,17 @@ common:
     thu: Thứ Năm
     tue: Thứ Ba
     wed: Thứ Tư
+  day_short:
+    fri: T6
+    mon: T2
+    sat: T7
+    sun: CN
+    thu: T5
+    tue: T3
+    wed: T4
+  meridiem:
+    am: SA
+    pm: CH
   month:
     apr: tháng 4
     aug: tháng 8
@@ -934,6 +947,19 @@ common:
     nov: tháng 11
     oct: tháng 10
     sep: tháng 9
+  month_short:
+    apr: thg 4
+    aug: thg 8
+    dec: thg 12
+    feb: thg 2
+    jan: thg 1
+    jul: thg 7
+    jun: thg 6
+    mar: thg 3
+    may: thg 5
+    nov: thg 11
+    oct: thg 10
+    sep: thg 9
   states:
     connected: Đã kết nối
     connecting: Đang kết nối…
@@ -942,6 +968,11 @@ common:
     unavailable: Không khả dụng
     unset: Chưa thiết lập
     waiting: Đang chờ
+  time:
+    am: '{{.Hour}} giờ SA'
+    am_minute: '{{.Hour}}:{{.Minute}} SA'
+    pm: '{{.Hour}} giờ CH'
+    pm_minute: '{{.Hour}}:{{.Minute}} CH'
 controls:
   dock:
     _: Vị trí dock

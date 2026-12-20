@@ -51,8 +51,8 @@ func TestTwentyFourHourHasNoSuffix(t *testing.T) {
 }
 
 func TestDate(t *testing.T) {
-	if got := Read(at(9, 0), true).Date; got != "Saturday, 19 September" {
-		t.Errorf("date = %q, want %q", got, "Saturday, 19 September")
+	if got := Read(at(9, 0), true).Date; got != "Saturday, September 19" {
+		t.Errorf("date = %q, want %q", got, "Saturday, September 19")
 	}
 }
 
@@ -65,11 +65,12 @@ func TestTheReadingFollowsTheChosenLanguage(t *testing.T) {
 		am   string
 		pm   string
 	}{
-		{"en", "Saturday, 19 September", "AM", "PM"},
+		{"en", "Saturday, September 19", "AM", "PM"},
 		{"de", "Samstag, 19. September", "AM", "PM"},
 		{"it", "Sabato 19 settembre", "AM", "PM"},
 		{"nl", "Zaterdag 19 september", "a.m.", "p.m."},
 		{"vi", "Thứ Bảy, 19 tháng 9", "SA", "CH"},
+		{"zh-TW", "9月19日 星期六", "上午", "下午"},
 	} {
 		say.Use(c.lang)
 
