@@ -12,7 +12,7 @@ func shrinking(t *testing.T) (*Page, *shell.Shell, *[]geometry.Rect, *int) {
 	stack := shell.New()
 	t.Cleanup(stack.Close)
 	left := 0
-	p := New(playing(), Dependencies{Shell: stack, Left: func() { left++ }})
+	p := New(playing(), Dependencies{Shell: stack, Left: func(Controls) { left++ }})
 	var moves []geometry.Rect
 	p.FloatWith(func(at geometry.Rect) { moves = append(moves, at) })
 	p.Show()

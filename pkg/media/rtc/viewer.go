@@ -49,24 +49,6 @@ func NewViewer(
 	play func([]int16),
 	report func(webrtc.PeerConnectionState),
 ) (*Viewer, error) {
-	return newViewer(show, play, report, false)
-}
-
-// NewNestViewer muodostaa Google Nestin vaatiman SDP-tarjouksen.
-func NewNestViewer(
-	show func(Frame),
-	play func([]int16),
-	report func(webrtc.PeerConnectionState),
-) (*Viewer, error) {
-	return newViewer(show, play, report, true)
-}
-
-func newViewer(
-	show func(Frame),
-	play func([]int16),
-	report func(webrtc.PeerConnectionState),
-	nest bool,
-) (*Viewer, error) {
 	built, err := viewerAPI()
 	if err != nil {
 		return nil, err
@@ -75,14 +57,7 @@ func newViewer(
 	if err != nil {
 		return nil, err
 	}
-	kinds := []webrtc.RTPCodecType{webrtc.RTPCodecTypeVideo}
-	if nest {
-		// Nest vaatii äänen ensin ja videon toisena myös mykistettynä.
-		kinds = []webrtc.RTPCodecType{webrtc.RTPCodecTypeAudio, webrtc.RTPCodecTypeVideo}
-	} else if play != nil {
-		kinds = append(kinds, webrtc.RTPCodecTypeAudio)
-	}
-	for _, kind := range kinds {
+	for _, kind := range []webrtc.RTPCodecType{webrtc.RTPCodecTypeAudio, webrtc.RTPCodecTypeVideo} {
 		if _, err := pc.AddTransceiverFromKind(
 			kind,
 			webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionRecvonly},
@@ -91,33 +66,18 @@ func newViewer(
 			return nil, err
 		}
 	}
-	if nest {
-		// Datakanava lisätään vasta transceiverien jälkeen.
-		if _, err := pc.CreateDataChannel("dataSendChannel", nil); err != nil {
-			_ = pc.Close()
-			return nil, err
-		}
+	if _, err := pc.CreateDataChannel("data", nil); err != nil {
+		_ = pc.Close()
+		return nil, err
 	}
 	v := &Viewer{pc: pc}
 	pc.OnTrack(func(t *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
 		switch {
 		case t.Kind() == webrtc.RTPCodecTypeVideo:
 			v.workers.Go(func() { follow(t, pc, &v.count, show) })
+		case t.Kind() == webrtc.RTPCodecTypeAudio && play == nil:
+			v.workers.Go(func() { drain(t) })
 		case t.Kind() == webrtc.RTPCodecTypeAudio:
-			if play == nil {
-				if !nest {
-					return
-				}
-				// Kuluta Nestin mykistetyn äänen paketit ilman dekoodausta.
-				v.workers.Go(func() {
-					for {
-						if _, _, err := t.ReadRTP(); err != nil {
-							return
-						}
-					}
-				})
-				return
-			}
 			slog.Info("camera audio", "codec", t.Codec().MimeType, "rate", t.Codec().ClockRate)
 			v.workers.Go(func() { hear(t, &v.count, play) })
 		}

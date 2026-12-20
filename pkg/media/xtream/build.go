@@ -12,15 +12,17 @@ func Build(
 	settings storage.Section[schema.IPTV],
 	player PlayerOptions,
 ) *Service {
+	name := func() string { return settings.Read().UserAgent }
 	if player.HTTP == nil {
 		player.HTTP = fetch.Client(0)
 	}
+	player.HTTP = named(player.HTTP, name)
 	if player.Changed == nil {
 		player.Changed = p.Redraw
 	}
 	s := New(Options{
 		Settings: settings,
-		HTTP:     fetch.Client(callTime),
+		HTTP:     named(fetch.Client(callTime), name),
 		Player:   player,
 		Redraw:   p.Redraw,
 	})

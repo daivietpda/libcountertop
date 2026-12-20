@@ -103,7 +103,7 @@ func TestSharedHoldStandsDownWhatCannotMix(t *testing.T) {
 		t.Fatal("the mixer did not come back at full volume")
 	}
 	a.Gave(second)
-	if queued.held() || !first.held() {
-		t.Fatal("the source stack changed")
+	if !queued.held() || !first.held() || a.Playing() != nil {
+		t.Fatal("a source that was taken over came back")
 	}
 }

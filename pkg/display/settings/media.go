@@ -18,8 +18,9 @@ func (p *BasicPages) Media() *shell.Page {
 		mini, flip := p.miniRow()
 		picture, size := p.pictureRow()
 		paused, delay := p.pausedRow()
-		rows := []menu.Row{player, mini, picture, paused}
-		acts := []func(int){pick, flip, size, delay}
+		tv, choose := p.tvRow()
+		rows := []menu.Row{player, mini, picture, paused, tv}
+		acts := []func(int){pick, flip, size, delay, choose}
 		if p.options.Sponsor != nil {
 			rows = append(rows, menu.Row{
 				Glyph: gogui.IconPlay,
@@ -67,6 +68,25 @@ func (p *BasicPages) playerRow() (menu.Row, func(int)) {
 				config.PlayerStarts(),
 				player.PlayerStart,
 				player.SetPlayerStart,
+				nil,
+			)
+		},
+	}, nil
+}
+
+func (p *BasicPages) tvRow() (menu.Row, func(int)) {
+	player := p.options.Player
+	return menu.Row{
+		Glyph: gogui.IconVideo,
+		Label: say.T("media.setting.tv"),
+		Kind:  menu.Chevron,
+		Value: player.TV().Label(),
+		Open: func() shell.View {
+			return Choose(
+				say.T("media.setting.tv"),
+				config.TVServices(),
+				player.TV,
+				player.SetTV,
 				nil,
 			)
 		},

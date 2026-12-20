@@ -7,11 +7,14 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strconv"
 	"sync"
 	"time"
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
+	"github.com/ygelfand/libcountertop/pkg/match"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	setting "github.com/ygelfand/libcountertop/pkg/settings"
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
@@ -354,6 +357,80 @@ func guideOld(sh *shelf[Programme], now time.Time) bool {
 		return now.Sub(sh.at) > guideRetry
 	}
 	return !sh.items[0].End.After(now)
+}
+
+var (
+	ErrNoAccount = errors.New("xtream: no account set up")
+	ErrNoChannel = errors.New("xtream: no channel by that name or number")
+)
+
+func (s *Service) Channel(ctx context.Context, said string) (Channel, error) {
+	c, err := s.signIn()
+	if err != nil {
+		return Channel{}, err
+	}
+	all, err := s.allChannels(ctx, c)
+	if err != nil {
+		return Channel{}, err
+	}
+	var candidates []match.Candidate
+	for _, ch := range all {
+		key := strconv.FormatInt(ch.ID, 10)
+		candidates = append(candidates, match.Candidate{Key: key, Name: ch.Name})
+		if ch.Number > 0 {
+			candidates = append(
+				candidates,
+				match.Candidate{Key: key, Name: strconv.Itoa(ch.Number)},
+			)
+		}
+	}
+	key, ok := match.Closest(said, candidates)
+	if !ok {
+		return Channel{}, ErrNoChannel
+	}
+	i := slices.IndexFunc(all, func(ch Channel) bool { return strconv.FormatInt(ch.ID, 10) == key })
+	return all[i], nil
+}
+
+func (s *Service) signIn() (*Client, error) {
+	if c, err := s.signedIn(); err == nil {
+		return c, nil
+	}
+	config := s.o.Settings.Read()
+	if !config.Complete() {
+		return nil, ErrNoAccount
+	}
+	s.mu.Lock()
+	s.status = Connecting
+	generation := s.generation
+	s.mu.Unlock()
+	s.connect(config, generation)
+	if c, err := s.signedIn(); err == nil {
+		return c, nil
+	}
+	return nil, s.Problem()
+}
+
+func (s *Service) allChannels(ctx context.Context, c *Client) ([]Channel, error) {
+	s.mu.Lock()
+	sh := keyed(s.channels, "")()
+	if sh.loaded && sh.err == nil {
+		items := sh.items
+		s.mu.Unlock()
+		return items, nil
+	}
+	s.mu.Unlock()
+	got, err := c.LiveChannels(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	if !sh.busy {
+		sh.items, sh.err, sh.at, sh.loaded = got, nil, time.Now(), true
+	}
+	s.mu.Unlock()
+	s.redraw()
+	return got, nil
 }
 
 func (s *Service) Play(ch Channel) error {

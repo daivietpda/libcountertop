@@ -321,12 +321,11 @@ func (p *Player) pause(only *track) error {
 
 func (p *Player) stop(only *track, give func(playback.Source)) bool {
 	p.mu.Lock()
-	t := p.cur
-	if only != nil && only != t {
+	t, shown := p.cur, p.shown
+	if only != nil && only != t && only != shown {
 		p.mu.Unlock()
 		return true
 	}
-	shown := p.shown
 	p.cur, p.shown = nil, nil
 	p.mu.Unlock()
 	if shown != nil {

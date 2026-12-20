@@ -89,6 +89,8 @@ type PlayerStart interface {
 	SetBackground(bool)
 	Autoplay() bool
 	SetAutoplay(bool)
+	TV() config.TVService
+	SetTV(config.TVService)
 }
 
 type SponsorPages interface {

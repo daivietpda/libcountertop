@@ -431,6 +431,11 @@ func micros() int64 { return time.Now().UnixMicro() }
 
 func (s *Session) Close() { s.client.Close() }
 
+func (s *Session) Quiet() {
+	s.out.Close()
+	s.bg.Gave(s.out)
+}
+
 func (s *Session) Command(want ...string) bool { return s.tell(want...) }
 
 func (s *Session) Takes(cmd ...string) bool {

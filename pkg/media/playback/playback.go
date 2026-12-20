@@ -2,7 +2,6 @@ package playback
 
 import (
 	"context"
-	"image"
 	"io"
 	"time"
 
@@ -47,7 +46,7 @@ type Failer interface {
 }
 
 type Backdrop interface {
-	Backdrop(img *image.RGBA)
+	Backdrop(src string, width, height int)
 }
 
 type Mark struct {

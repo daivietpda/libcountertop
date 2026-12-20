@@ -46,8 +46,13 @@ type Output struct {
 	sess     *playback.Session
 	note     string
 	sessArt  picture
-	backdrop *image.RGBA
+	backdrop backdrop
 	standby  *standby
+}
+
+type backdrop struct {
+	src           string
+	width, height int
 }
 
 type picture struct {
@@ -277,7 +282,7 @@ func (o *Output) dropHanded() {
 func (o *Output) Attend(s *playback.Session) {
 	o.mu.Lock()
 	if s != o.sess {
-		o.backdrop = nil
+		o.backdrop = backdrop{}
 	}
 	o.sess = s
 	if s == nil {
@@ -305,6 +310,16 @@ func (o *Output) Attend(s *playback.Session) {
 
 func (o *Output) Failed(err error) { o.fail(err, false) }
 
+func (o *Output) release() {
+	o.control.Lock()
+	o.mu.Lock()
+	o.handing = false
+	o.mu.Unlock()
+	o.releaseLocked(nil)
+	o.control.Unlock()
+	o.Attend(nil)
+}
+
 func (o *Output) end() {
 	if o.ended != nil {
 		safe.Go("playout end", o.ended)
@@ -327,17 +342,17 @@ func (o *Output) fail(err error, unseen bool) {
 	o.options.Media().Changed()
 }
 
-func (o *Output) Backdrop(img *image.RGBA) {
+func (o *Output) Backdrop(src string, width, height int) {
 	o.mu.Lock()
 	if o.sess == nil || !o.sess.Pictured {
 		o.mu.Unlock()
 		return
 	}
-	o.backdrop = img
+	o.backdrop = backdrop{src: src, width: width, height: height}
 	idle := o.cur == nil && o.note == ""
 	o.mu.Unlock()
 	if screen := o.options.Screen; screen != nil && idle {
-		screen.Backdrop(img)
+		screen.Backdrop(src, width, height)
 	}
 }
 
@@ -871,11 +886,13 @@ func (c *card) Kind() nowplaying.Kind {
 	return nowplaying.FromCast
 }
 func (c *card) Label() string { return c.p.src.Label() }
+func (c *card) Playback() any { return c.o }
 
 func (c *card) Play()  { c.p.src.Play() }
 func (c *card) Pause() { c.p.src.Pause() }
 
 func (c *card) Stop() {
+	c.o.release()
 	c.p.src.Stop()
 	c.o.end()
 }
@@ -939,6 +956,7 @@ func (b *standby) Now() nowplaying.Now {
 func (b *standby) Playing() (playing, paused bool) { return false, false }
 
 func (b *standby) Kind() nowplaying.Kind { return nowplaying.FromCast }
+func (b *standby) Playback() any         { return b.o }
 
 func (b *standby) Open() bool {
 	b.o.mu.Lock()
@@ -953,8 +971,8 @@ func (b *standby) Open() bool {
 		note = say.F("cast.starting", map[string]any{"Name": s.Label})
 	}
 	screen.Standby(b, note, art.raw, art.id)
-	if back != nil && !failed {
-		screen.Backdrop(back)
+	if back.src != "" && !failed {
+		screen.Backdrop(back.src, back.width, back.height)
 	}
 	return true
 }
@@ -981,7 +999,7 @@ func (b *standby) Label() string {
 
 func (b *standby) Play()     {}
 func (b *standby) Pause()    {}
-func (b *standby) Stop()     { b.o.end() }
+func (b *standby) Stop()     { b.o.release(); b.o.end() }
 func (b *standby) Next()     {}
 func (b *standby) Previous() {}
 

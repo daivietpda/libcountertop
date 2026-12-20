@@ -105,24 +105,16 @@ func TestWidenFillsSixStereoSamplesPerInput(t *testing.T) {
 	}
 }
 
-func TestViewerOffersIntegrationSpecificSDP(t *testing.T) {
+func TestTheOfferListsAudioVideoAndDataInThatOrder(t *testing.T) {
 	for _, testCase := range []struct {
 		name string
-		nest bool
 		play func([]int16)
-		want string
 	}{
-		{name: "nest_audio", nest: true, play: func([]int16) {}, want: "audio,video,application"},
-		{name: "nest_muted", nest: true, want: "audio,video,application"},
-		{name: "generic_audio", play: func([]int16) {}, want: "video,audio"},
-		{name: "generic_muted", want: "video"},
+		{name: "audio", play: func([]int16) {}},
+		{name: "muted"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			newViewer := NewViewer
-			if testCase.nest {
-				newViewer = NewNestViewer
-			}
-			viewer, err := newViewer(func(Frame) {}, testCase.play, nil)
+			viewer, err := NewViewer(func(Frame) {}, testCase.play, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -147,14 +139,13 @@ func TestViewerOffersIntegrationSpecificSDP(t *testing.T) {
 					audioSection = append(audioSection, line)
 				}
 			}
-			if got := strings.Join(media, ","); got != testCase.want {
-				t.Fatalf("unexpected media order: %s, want %s", got, testCase.want)
+			if got := strings.Join(media, ","); got != "audio,video,application" {
+				t.Fatalf("media order %s, want audio,video,application", got)
 			}
-			if testCase.nest {
-				audio := strings.Join(audioSection, "\n")
-				if !strings.Contains(audio, "a=recvonly") || !strings.Contains(strings.ToLower(audio), "opus/48000") {
-					t.Fatalf("invalid Nest audio section: %s", audio)
-				}
+			audio := strings.Join(audioSection, "\n")
+			if !strings.Contains(audio, "a=recvonly") ||
+				!strings.Contains(strings.ToLower(audio), "opus/48000") {
+				t.Fatalf("audio section is not a receive-only opus offer: %s", audio)
 			}
 			if !strings.HasSuffix(offer, "\n") {
 				t.Fatal("SDP must end with a newline")

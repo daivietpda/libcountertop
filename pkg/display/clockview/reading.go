@@ -7,6 +7,8 @@ import (
 	"time"
 
 	gogui "github.com/go-gui-org/go-gui/gui"
+
+	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
 type Reading struct {
@@ -28,7 +30,7 @@ func (r Reading) share(n float32) float32 {
 }
 
 func Read(at time.Time, twentyFour bool) Reading {
-	r := Reading{Date: at.Format("Monday, 2 January"), Second: at.Second()}
+	r := Reading{Date: say.Date(at, say.LongDate), Second: at.Second()}
 
 	if twentyFour {
 		r.Time = at.Format("15:04")
@@ -36,7 +38,7 @@ func Read(at time.Time, twentyFour bool) Reading {
 	}
 
 	r.Time = at.Format("3:04")
-	r.Suffix = at.Format("PM")
+	r.Suffix = say.Meridiem(at)
 	return r
 }
 

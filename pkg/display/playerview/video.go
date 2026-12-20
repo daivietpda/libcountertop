@@ -230,10 +230,9 @@ func centredImage(src string, w, h float32) gogui.View {
 }
 
 func backdrop(look videoplayer.Look, vw, vh int) gogui.View {
-	if look.Backdrop != nil && look.Note == "" {
-		bw, bh := look.Backdrop.Size()
-		scale := min(float32(vw)/float32(max(bw, 1)), float32(vh)/float32(max(bh, 1)))
-		return centredImage(Still(look.Backdrop), float32(bw)*scale, float32(bh)*scale)
+	if b := look.Backdrop; b.Src != "" && look.Note == "" {
+		scale := min(float32(vw)/float32(max(b.Width, 1)), float32(vh)/float32(max(b.Height, 1)))
+		return centredImage(b.Src, float32(b.Width)*scale, float32(b.Height)*scale)
 	}
 	side := float32(min(vw, vh)) * 2 / 5
 	var content []gogui.View

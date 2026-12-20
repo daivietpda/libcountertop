@@ -11,6 +11,7 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 
 	"github.com/ygelfand/libcountertop/pkg/display/shell"
+	"github.com/ygelfand/libcountertop/pkg/hook"
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	setting "github.com/ygelfand/libcountertop/pkg/settings"
 	config "github.com/ygelfand/libcountertop/pkg/settings/schema"
@@ -34,11 +35,12 @@ type Dependencies struct {
 }
 
 func New(o Dependencies) *Card {
-	return &Card{
-		options:  o,
-		page:     &Screen{},
-		settings: NewSettings(o.Media, o.Device, o.Shell.Redraw),
-	}
+	c := &Card{options: o, page: &Screen{}}
+	c.settings = NewSettings(o.Media, o.Device, func() {
+		o.Shell.Redraw()
+		c.Changed.Emit(struct{}{})
+	})
+	return c
 }
 
 func (c *Card) Settings() *Settings             { return c.settings }
@@ -60,6 +62,9 @@ func (c *Card) SetPictureSize(
 	c.change("picture_size", strconv.Itoa(percent))
 }
 func (c *Card) SetBackground(on bool) { c.change("background", setting.OnOff(on)) }
+
+func (c *Card) TV() config.TVService     { return c.options.Media.Read().TV }
+func (c *Card) SetTV(s config.TVService) { c.change("tv", string(s)) }
 
 func (c *Card) change(name, value string) {
 	if err := c.settings.Change(name, value); err != nil {
@@ -98,6 +103,8 @@ const (
 )
 
 type Card struct {
+	Changed hook.Hook[struct{}]
+
 	options  Dependencies
 	settings *Settings
 	page     *Screen
@@ -230,8 +237,8 @@ func (c *Card) video() bool {
 	return true
 }
 
-func (c *Card) Left() {
-	now := c.options.Player.Now()
+func (c *Card) Left(left Source) {
+	now := left.Now()
 	if !now.Playing && !now.Paused {
 		return
 	}
@@ -239,9 +246,7 @@ func (c *Card) Left() {
 		c.raise()
 		return
 	}
-	if src := c.options.Player.Holder(); src != nil {
-		src.Stop()
-	}
+	left.Stop()
 }
 
 func (c *Card) hold() bool {

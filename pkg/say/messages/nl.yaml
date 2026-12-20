@@ -90,6 +90,17 @@ actions:
       bare: ophangen
       call: (hang [de] (oproep|telefoon) op|beëindig [de] oproep)
       end: (weiger|negeer) [de] oproep
+  iptv:
+    _: IPTV kijken
+    account: Stel eerst IPTV in op dit apparaat
+    channel: Noem een zender
+    ending: op iptv
+    failed: Kan de IPTV-server niet bereiken
+    playing: '{{.Channel}} speelt af'
+    sentence:
+      watch: (kijk naar|kijk) {channel}
+      watch_service: (kijk naar|kijk) {channel} op iptv
+    unknown: Ik kon {{.Channel}} niet vinden op IPTV
   personal:
     _: Persoonlijke verzoeken
     reply:
@@ -150,6 +161,7 @@ actions:
   youtube_tv:
     _: YouTube TV kijken
     channel: Noem een zender of programma
+    ending: op youtube tv
     device: Er is geen apparaat met de naam {{.Device}}
     here:
       _: '{{.Show}} op {{.Channel}} wordt afgespeeld'
@@ -158,6 +170,7 @@ actions:
     sentence:
       watch: (kijk naar|kijk) {channel}
       watch_on: (kijk naar|kijk) {channel} op [de] {device}
+      watch_service: (kijk naar|kijk) {channel} op youtube tv
     unknown: Ik heb {{.Channel}} gezocht op YouTube TV, maar het is niet beschikbaar of kan nu niet worden afgespeeld
     watching:
       _: '{{.Show}} op {{.Channel}} wordt afgespeeld op {{.Device}}'
@@ -896,6 +909,12 @@ common:
     cancel: Annuleren
     retry: Opnieuw proberen
     save: Opslaan
+  date:
+    long: '{{.Weekday}} {{.Day}} {{.Month}}'
+    month_day: '{{.Day}} {{.Month}}'
+    month_year: '{{.Month}} {{.Year}}'
+    short: '{{.Day}} {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}} {{.Day}} {{.ShortMonth}}'
   day:
     fri: Vrijdag
     mon: Maandag
@@ -904,6 +923,43 @@ common:
     thu: Donderdag
     tue: Dinsdag
     wed: Woensdag
+  day_short:
+    fri: Vr
+    mon: Ma
+    sat: Za
+    sun: Zo
+    thu: Do
+    tue: Di
+    wed: Wo
+  meridiem:
+    am: a.m.
+    pm: p.m.
+  month:
+    apr: april
+    aug: augustus
+    dec: december
+    feb: februari
+    jan: januari
+    jul: juli
+    jun: juni
+    mar: maart
+    may: mei
+    nov: november
+    oct: oktober
+    sep: september
+  month_short:
+    apr: apr
+    aug: aug
+    dec: dec
+    feb: feb
+    jan: jan
+    jul: jul
+    jun: jun
+    mar: mrt
+    may: mei
+    nov: nov
+    oct: okt
+    sep: sep
   states:
     connected: Verbonden
     connecting: Verbinden…
@@ -912,6 +968,11 @@ common:
     unavailable: Niet beschikbaar
     unset: Niet ingesteld
     waiting: Wachten
+  time:
+    am: '{{.Hour}} a.m.'
+    am_minute: '{{.Hour}}:{{.Minute}} a.m.'
+    pm: '{{.Hour}} p.m.'
+    pm_minute: '{{.Hour}}:{{.Minute}} p.m.'
 controls:
   dock:
     _: Positie van het dock
@@ -1776,6 +1837,9 @@ iptv:
     server:
       _: Server
       help: Adres van de Xtream Codes-server van je IPTV-aanbieder, bijvoorbeeld tv.example.com:8080; zonder schema wordt http aangenomen
+    user_agent:
+      _: User-agent
+      help: Spelernaam die bij elk verzoek naar je IPTV-aanbieder wordt gestuurd
     username:
       _: Gebruikersnaam
       help: Gebruikersnaam van je IPTV-account
@@ -2016,6 +2080,9 @@ media:
     sendspin:
       _: Sendspin
       help: Draait de Sendspin-speler
+    tv:
+      _: Standaard tv-dienst
+      help: Dienst die een zender afspeelt als een spraakverzoek er geen noemt
 message:
   close: Sluiten
 microphone:
@@ -3114,6 +3181,9 @@ voice:
       call_hangup:
         _: Een oproep beëindigen
         help: Laat zinnen in Home Assistant Assist zoals "ophangen" een oproep beëindigen of weigeren
+      iptv:
+        _: IPTV kijken
+        help: Laat zinnen in Home Assistant Assist een IPTV-zender aanzetten
       personal:
         _: Persoonlijke verzoeken
         help: Laat zinnen in Home Assistant Assist zoals "wat staat er in mijn agenda" of "zet melk op mijn lijst" handelen voor de persoon wiens stem herkend is

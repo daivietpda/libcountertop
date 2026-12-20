@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"image"
 	"io"
 	"log/slog"
 	"sync"
@@ -131,10 +130,10 @@ func (s *Screen) Logo(raw []byte, id uint64) {
 	}
 }
 
-func (s *Screen) Backdrop(img *image.RGBA) {
+func (s *Screen) Backdrop(src string, width, height int) {
 	if view := s.current(); view != nil {
 		view.SetNote("")
-		view.SetBackdrop(ui.FromRGBA(img))
+		view.SetBackdrop(src, width, height)
 	}
 }
 

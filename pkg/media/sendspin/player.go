@@ -107,7 +107,15 @@ func (p *Player) Settings() *Controls { return p.knobs }
 
 func (p *Player) Play()  { p.tell("play") }
 func (p *Player) Pause() { p.tell("pause") }
-func (p *Player) Stop()  { p.tell("stop", "pause") }
+func (p *Player) Stop() {
+	p.mu.Lock()
+	s := p.joined
+	p.mu.Unlock()
+	if s != nil {
+		s.Quiet()
+	}
+	p.tell("stop", "pause")
+}
 
 func (p *Player) Next()     { p.tell("next") }
 func (p *Player) Previous() { p.tell("previous") }

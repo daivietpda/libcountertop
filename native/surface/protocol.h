@@ -3,7 +3,7 @@
 #define SOCKET_PATH "/dev/socket/" SOCKET_NAME
 
 #define MAGIC 0x53564e4c
-#define VERSION 6
+#define VERSION 7
 
 #define OP_HELLO 1
 #define OP_CREATE 2
@@ -43,6 +43,11 @@
 #define OP_DRM_PROVISIONED 36
 #define OP_DRM_PROPERTY 37
 #define OP_SCREEN_RECORD 38
+#define OP_UI_GRAPHIC 39
+#define OP_UI_DROP 40
+
+#define GRAPHIC_FDS 8
+#define GRAPHIC_INTS 64
 
 #define CRYPT_CLEAR 0
 #define CRYPT_CENC 1

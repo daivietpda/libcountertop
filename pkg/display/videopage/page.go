@@ -29,7 +29,7 @@ type Page struct {
 	began    time.Time
 	note     string
 	logo     *ui.Image
-	backdrop *ui.Image
+	backdrop Backdrop
 	frameW   int
 	frameH   int
 	shown    bool
@@ -51,6 +51,11 @@ func (p *Page) reveal() {
 	p.redraw()
 }
 
+type Backdrop struct {
+	Src           string
+	Width, Height int
+}
+
 type Look struct {
 	Controls Controls
 	Picture  bool
@@ -59,7 +64,7 @@ type Look struct {
 	Began    time.Time
 	Note     string
 	Logo     *ui.Image
-	Backdrop *ui.Image
+	Backdrop Backdrop
 	FrameW   int
 	FrameH   int
 	Times    int
@@ -121,10 +126,10 @@ func New(c Controls, o Dependencies) *Page {
 
 func (p *Page) Close() {
 	p.mu.Lock()
-	dismissed := p.hold != nil
+	dismissed := p.hold != nil && !p.hold.Held()
 	p.mu.Unlock()
 	if dismissed && p.options.Left != nil {
-		p.options.Left()
+		p.options.Left(p.controls())
 	}
 }
 
@@ -219,9 +224,9 @@ func (p *Page) SetLogo(img *ui.Image) {
 	p.redraw()
 }
 
-func (p *Page) SetBackdrop(img *ui.Image) {
+func (p *Page) SetBackdrop(src string, width, height int) {
 	p.mu.Lock()
-	p.backdrop = img
+	p.backdrop = Backdrop{Src: src, Width: width, Height: height}
 	p.mu.Unlock()
 	p.redraw()
 }
@@ -327,5 +332,5 @@ func (p *Page) tick() {
 
 type Dependencies struct {
 	Shell *shell.Shell
-	Left  func()
+	Left  func(Controls)
 }

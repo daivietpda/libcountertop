@@ -119,7 +119,7 @@ func TestWatchCastsTheChannelToTheNamedDevice(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		reply, err := g.VoiceAction().Run(call)
+		reply, err := g.VoiceAction(nil).Run(call)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -144,7 +144,7 @@ func TestVoiceWithoutAGuideAsksNothing(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := g.VoiceAction().Run(call); err != nil {
+		if _, err := g.VoiceAction(nil).Run(call); err != nil {
 			t.Fatal(err)
 		}
 		synctest.Wait()
@@ -155,7 +155,6 @@ func TestVoiceWithoutAGuideAsksNothing(t *testing.T) {
 		}
 	})
 }
-
 func TestShowsAiringNowFindTheirChannel(t *testing.T) {
 	now := time.Date(2026, 11, 8, 20, 0, 0, 0, time.UTC)
 	airing := func(title string) (string, string, string) {

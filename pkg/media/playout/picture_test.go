@@ -3,7 +3,6 @@ package playout
 import (
 	"context"
 	"errors"
-	"image"
 	"io"
 	"sync/atomic"
 	"testing"
@@ -26,7 +25,7 @@ func (s *fakeScreen) Say(string)                               {}
 func (s *fakeScreen) Loading(on bool)                          { s.loading.Store(on) }
 func (s *fakeScreen) Fail(string)                              {}
 func (s *fakeScreen) Logo([]byte, uint64)                      {}
-func (s *fakeScreen) Backdrop(*image.RGBA)                     {}
+func (s *fakeScreen) Backdrop(string, int, int)                {}
 func (s *fakeScreen) Standby(Controls, string, []byte, uint64) {}
 
 func (s *fakeScreen) Play(ctx context.Context, _ Controls, _ playback.Pictures, f Feed) error {

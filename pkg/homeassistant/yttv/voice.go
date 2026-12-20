@@ -16,13 +16,18 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/voice"
 )
 
-const ActionName = "youtube_tv"
+const (
+	ActionName = "youtube_tv"
+	Ending     = "actions.youtube_tv.ending"
+)
 
-func (g *Guide) VoiceAction() actions.Action {
-	trigger := func(key, operation string) actions.Trigger {
+func (g *Guide) VoiceAction(plain func() bool, except ...string) actions.Action {
+	trigger := func(key, operation string, when func() bool, except []string) actions.Trigger {
 		return actions.Trigger{
-			Key:  "actions.youtube_tv.sentence." + key,
-			Args: map[string]string{"operation": operation},
+			Key:    "actions.youtube_tv.sentence." + key,
+			Args:   map[string]string{"operation": operation},
+			When:   when,
+			Except: except,
 		}
 	}
 	return actions.Action{
@@ -43,8 +48,9 @@ func (g *Guide) VoiceAction() actions.Action {
 			},
 		},
 		Triggers: []actions.Trigger{
-			trigger("watch_on", "watch"),
-			trigger("watch", "watch"),
+			trigger("watch_service", "watch", nil, nil),
+			trigger("watch_on", "watch", plain, append([]string{Ending}, except...)),
+			trigger("watch", "watch", plain, append([]string{Ending}, except...)),
 		},
 		Run: g.voice,
 	}
@@ -52,6 +58,7 @@ func (g *Guide) VoiceAction() actions.Action {
 
 func (g *Guide) voice(c esphome.Call) (string, error) {
 	said := strings.TrimSpace(c.String("channel"))
+	named := strings.TrimSpace(c.String("device"))
 	if said == "" {
 		return say.Speak("actions.youtube_tv.channel"), nil
 	}
@@ -62,7 +69,6 @@ func (g *Guide) voice(c esphome.Call) (string, error) {
 	}
 
 	now := time.Now()
-	named := strings.TrimSpace(c.String("device"))
 	if named == "" {
 		said, named = splitDevice(said, tvs)
 	}

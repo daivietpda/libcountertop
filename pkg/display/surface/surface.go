@@ -17,7 +17,7 @@ import (
 const (
 	Socket  = "/dev/socket/countertop-surface"
 	magic   = 0x53564e4c
-	version = 6
+	version = 7
 )
 
 const (
@@ -964,6 +964,23 @@ func (c *Client) write(op uint32, data []byte, words ...uint32) error {
 		bufs = append(bufs, make([]byte, pad-len(data)))
 	}
 	_, err := bufs.WriteTo(c.c)
+	return err
+}
+
+func (c *Client) writeFds(op uint32, fds []int, words ...uint32) error {
+	head := make([]byte, 8+4*len(words))
+	binary.LittleEndian.PutUint32(head[0:], op)
+	binary.LittleEndian.PutUint32(head[4:], uint32(4*len(words)))
+	for i, w := range words {
+		binary.LittleEndian.PutUint32(head[8+4*i:], w)
+	}
+	n, _, err := c.c.WriteMsgUnix(head, syscall.UnixRights(fds...), nil)
+	if err != nil {
+		return err
+	}
+	if n < len(head) {
+		_, err = c.c.Write(head[n:])
+	}
 	return err
 }
 

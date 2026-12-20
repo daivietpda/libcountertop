@@ -65,6 +65,16 @@ func Table() *setting.Table[schema.Media] {
 				},
 				func(m *schema.Media) *bool { return &m.Autoplay },
 			),
+			setting.Pick(
+				setting.Setting[schema.Media]{
+					Name:  "tv",
+					Group: volume.MediaGroup,
+					ID:    "default_tv_service",
+					Icon:  "mdi:television-classic",
+				},
+				schema.TVServices(),
+				func(m *schema.Media) *schema.TVService { return &m.TV },
+			),
 		},
 		setting.Messages{Text: say.T, Missing: say.Missing},
 	)

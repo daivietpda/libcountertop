@@ -13,10 +13,12 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-gui-org/go-glyph"
 
+	"github.com/ygelfand/libcountertop/pkg/display/graphicbuffer"
 	"github.com/ygelfand/libcountertop/pkg/display/icons"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -172,6 +174,9 @@ type Renderer struct {
 	mem       map[string]memPicture
 	memGen    uint64
 	live      map[string]uint32
+	graphics  map[*graphicbuffer.Buffer]uint32
+	closedMu  sync.Mutex
+	closed    []*graphicbuffer.Buffer
 	free      []uint32
 	frame     uint64
 	nextImage uint32
@@ -209,13 +214,14 @@ func New(sink Sink, w *gui.Window) (*Renderer, error) {
 		return nil, err
 	}
 	r := &Renderer{
-		sink:   sink,
-		images: map[string]picture{},
-		mem:    map[string]memPicture{},
-		live:   map[string]uint32{},
-		events: make(chan gui.Event, 256),
-		wake:   make(chan struct{}, 1),
-		still:  map[uint64][2]float32{},
+		sink:     sink,
+		images:   map[string]picture{},
+		mem:      map[string]memPicture{},
+		live:     map[string]uint32{},
+		graphics: map[*graphicbuffer.Buffer]uint32{},
+		events:   make(chan gui.Event, 256),
+		wake:     make(chan struct{}, 1),
+		still:    map[uint64][2]float32{},
 	}
 	r.back = &glyphBack{r: r, textures: map[glyph.TextureID]*page{}}
 	if err := os.Setenv("XDG_DATA_DIRS", "/system"); err != nil {
@@ -700,6 +706,7 @@ func (r *Renderer) draw(w *gui.Window) (Stats, error) {
 	cmds := w.Renderers()
 	t1 := time.Now()
 
+	r.dropClosed()
 	r.quads, r.runs = r.quads[:0], r.runs[:0]
 	r.clip, r.open, r.spin = [4]uint32{}, false, glyph.AffineTransform{}
 	r.frame++

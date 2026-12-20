@@ -56,6 +56,14 @@ STUB(d2, "_ZN7android13GraphicBuffer6unlockEv")
 #if __ANDROID_API__ >= 29
 STUB(d3, "_ZN7android13GraphicBuffer4lockEjPPvPiS3_")
 #endif
+STUB(d5, "_ZNK7android13GraphicBuffer15getNativeBufferEv")
+STUB(d6, "_ZNK7android13GraphicBuffer9initCheckEv")
+#if __ANDROID_API__ >= 26
+STUB(d4, "_ZN7android13GraphicBufferC1EPK13native_handleNS0_16HandleWrapMethodEjjijyj")
+#else
+STUB(d4, "_ZN7android13GraphicBufferC1EjjijjP13native_handleb")
+STUB(d7, "_ZN7android19GraphicBufferMapper14registerBufferEPK13native_handle")
+#endif
 #elif defined(LIBUTILS)
 STUB(b1, "_ZNK7android7RefBase9incStrongEPKv")
 STUB(b2, "_ZNK7android7RefBase9decStrongEPKv")

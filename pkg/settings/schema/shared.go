@@ -72,6 +72,7 @@ func DefaultShared() Shared {
 		Home:       DefaultHome(),
 		HomeAlarm:  DefaultHomeAlarm(),
 		Idle:       DefaultIdle(),
+		IPTV:       DefaultIPTV(),
 		Lovelace:   DefaultLovelace(),
 		Mealie:     DefaultMealie(),
 		Media:      DefaultMedia(),

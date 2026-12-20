@@ -34,5 +34,15 @@ func NewTable() *Table {
 			func(c *schema.IPTV) *string { return &c.Username },
 		),
 		password,
+		setting.Words(
+			Setting{
+				Name:     "user_agent",
+				Group:    Group,
+				Icon:     "mdi:card-account-details",
+				NoEntity: true,
+			},
+			textMost,
+			func(c *schema.IPTV) *string { return &c.UserAgent },
+		),
 	}, setting.Messages{Text: msg.T, Missing: msg.Missing})
 }

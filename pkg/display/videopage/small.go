@@ -106,7 +106,7 @@ func (p *Page) Leave() {
 	move(geometry.Rect{})
 	p.options.Shell.StopFloating(p)
 	if p.options.Left != nil {
-		p.options.Left()
+		p.options.Left(p.controls())
 	}
 }
 

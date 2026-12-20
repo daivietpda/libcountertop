@@ -47,6 +47,7 @@ func TestSharedFlattensIntoTheEmbeddingStruct(t *testing.T) {
 		"home",
 		"home_alarm",
 		"idle",
+		"iptv",
 		"lock",
 		"lovelace",
 		"mealie",

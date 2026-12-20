@@ -90,6 +90,17 @@ actions:
       bare: riattacca
       call: (chiudi|termina) [la] (chiamata|telefonata)
       end: (rifiuta|ignora) [la] chiamata
+  iptv:
+    _: Guarda IPTV
+    account: Configura prima IPTV su questo dispositivo
+    channel: Di' un canale
+    ending: su iptv
+    failed: Impossibile raggiungere il server IPTV
+    playing: Riproduco {{.Channel}}
+    sentence:
+      watch: (guarda|sintonizza) {channel}
+      watch_service: (guarda|sintonizza) {channel} su iptv
+    unknown: Non ho trovato {{.Channel}} su IPTV
   personal:
     _: Richieste personali
     reply:
@@ -150,6 +161,7 @@ actions:
   youtube_tv:
     _: Guarda YouTube TV
     channel: Di' un canale o un programma
+    ending: su youtube tv
     device: Non c'è nessun dispositivo chiamato {{.Device}}
     here:
       _: Riproduco {{.Show}} su {{.Channel}}
@@ -158,6 +170,7 @@ actions:
     sentence:
       watch: (guarda|sintonizza) {channel}
       watch_on: (guarda|sintonizza) {channel} (sulla|sul|su) {device}
+      watch_service: (guarda|sintonizza) {channel} su youtube tv
     unknown: Ho cercato {{.Channel}} su YouTube TV, ma non è disponibile o al momento non si può riprodurre
     watching:
       _: Riproduco {{.Show}} su {{.Channel}} su {{.Device}}
@@ -896,6 +909,12 @@ common:
     cancel: Annulla
     retry: Riprova
     save: Salva
+  date:
+    long: '{{.Weekday}} {{.Day}} {{.Month}}'
+    month_day: '{{.Day}} {{.Month}}'
+    month_year: '{{.Month}} {{.Year}}'
+    short: '{{.Day}} {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}} {{.Day}} {{.ShortMonth}}'
   day:
     fri: Venerdì
     mon: Lunedì
@@ -904,6 +923,43 @@ common:
     thu: Giovedì
     tue: Martedì
     wed: Mercoledì
+  day_short:
+    fri: Ven
+    mon: Lun
+    sat: Sab
+    sun: Dom
+    thu: Gio
+    tue: Mar
+    wed: Mer
+  meridiem:
+    am: AM
+    pm: PM
+  month:
+    apr: aprile
+    aug: agosto
+    dec: dicembre
+    feb: febbraio
+    jan: gennaio
+    jul: luglio
+    jun: giugno
+    mar: marzo
+    may: maggio
+    nov: novembre
+    oct: ottobre
+    sep: settembre
+  month_short:
+    apr: apr
+    aug: ago
+    dec: dic
+    feb: feb
+    jan: gen
+    jul: lug
+    jun: giu
+    mar: mar
+    may: mag
+    nov: nov
+    oct: ott
+    sep: set
   states:
     connected: Connesso
     connecting: Connessione…
@@ -912,6 +968,11 @@ common:
     unavailable: Non disponibile
     unset: Non configurato
     waiting: In attesa
+  time:
+    am: '{{.Hour}} AM'
+    am_minute: '{{.Hour}}:{{.Minute}} AM'
+    pm: '{{.Hour}} PM'
+    pm_minute: '{{.Hour}}:{{.Minute}} PM'
 controls:
   dock:
     _: Posizione dock
@@ -1776,6 +1837,9 @@ iptv:
     server:
       _: Server
       help: Indirizzo del server Xtream Codes del tuo fornitore IPTV, per esempio tv.example.com:8080; senza schema si usa http
+    user_agent:
+      _: User agent
+      help: Nome del lettore inviato al tuo provider IPTV a ogni richiesta
     username:
       _: Nome utente
       help: Nome utente del tuo account IPTV
@@ -2016,6 +2080,9 @@ media:
     sendspin:
       _: Sendspin
       help: Esegue il lettore Sendspin
+    tv:
+      _: Servizio TV predefinito
+      help: Servizio che riproduce un canale quando una richiesta vocale non ne nomina uno
 message:
   close: Chiudi
 microphone:
@@ -3118,6 +3185,9 @@ voice:
       call_hangup:
         _: Chiudi una chiamata
         help: Consente alle frasi di Home Assistant Assist come "riaggancia" di chiudere o rifiutare una chiamata
+      iptv:
+        _: Guarda IPTV
+        help: Consente alle frasi di Home Assistant Assist di sintonizzare un canale IPTV
       personal:
         _: Richieste personali
         help: Consente alle frasi di Home Assistant Assist come "cosa c'è nel mio calendario" o "aggiungi latte alla mia lista" di agire per la persona riconosciuta dalla voce

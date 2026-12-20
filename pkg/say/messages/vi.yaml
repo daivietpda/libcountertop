@@ -90,6 +90,17 @@ actions:
       bare: cúp máy
       call: (cúp|tắt) [cuộc] (gọi|điện thoại)
       end: (kết thúc|từ chối) cuộc gọi
+  iptv:
+    _: Xem IPTV
+    account: Hãy thiết lập IPTV trên thiết bị này trước
+    channel: Hãy nói tên kênh
+    ending: trên iptv
+    failed: Không kết nối được máy chủ IPTV
+    playing: Đang phát {{.Channel}}
+    sentence:
+      watch: (xem|mở) {channel}
+      watch_service: (xem|mở) {channel} trên iptv
+    unknown: Tôi không tìm thấy {{.Channel}} trên IPTV
   personal:
     _: Yêu cầu cá nhân
     reply:
@@ -150,6 +161,7 @@ actions:
   youtube_tv:
     _: Xem YouTube TV
     channel: Đọc tên kênh hoặc chương trình
+    ending: trên youtube tv
     device: Không có thiết bị nào tên {{.Device}}
     here:
       _: Đang phát {{.Show}} trên {{.Channel}}
@@ -158,6 +170,7 @@ actions:
     sentence:
       watch: (xem|mở) {channel}
       watch_on: (xem|mở) {channel} trên {device}
+      watch_service: (xem|mở) {channel} trên youtube tv
     unknown: Tôi đã tìm {{.Channel}} trên YouTube TV, nhưng kênh không khả dụng hoặc không thể phát lúc này
     watching:
       _: Đang phát {{.Show}} trên {{.Channel}} trên {{.Device}}
@@ -896,6 +909,12 @@ common:
     cancel: Hủy
     retry: Thử lại
     save: Lưu
+  date:
+    long: '{{.Weekday}}, {{.Day}} {{.Month}}'
+    month_day: '{{.Day}} {{.Month}}'
+    month_year: '{{.Month}} năm {{.Year}}'
+    short: '{{.Day}} {{.ShortMonth}}'
+    short_weekday: '{{.ShortWeekday}}, {{.Day}} {{.ShortMonth}}'
   day:
     fri: Thứ Sáu
     mon: Thứ Hai
@@ -904,6 +923,43 @@ common:
     thu: Thứ Năm
     tue: Thứ Ba
     wed: Thứ Tư
+  day_short:
+    fri: T6
+    mon: T2
+    sat: T7
+    sun: CN
+    thu: T5
+    tue: T3
+    wed: T4
+  meridiem:
+    am: SA
+    pm: CH
+  month:
+    apr: tháng 4
+    aug: tháng 8
+    dec: tháng 12
+    feb: tháng 2
+    jan: tháng 1
+    jul: tháng 7
+    jun: tháng 6
+    mar: tháng 3
+    may: tháng 5
+    nov: tháng 11
+    oct: tháng 10
+    sep: tháng 9
+  month_short:
+    apr: thg 4
+    aug: thg 8
+    dec: thg 12
+    feb: thg 2
+    jan: thg 1
+    jul: thg 7
+    jun: thg 6
+    mar: thg 3
+    may: thg 5
+    nov: thg 11
+    oct: thg 10
+    sep: thg 9
   states:
     connected: Đã kết nối
     connecting: Đang kết nối…
@@ -912,6 +968,11 @@ common:
     unavailable: Không khả dụng
     unset: Chưa thiết lập
     waiting: Đang chờ
+  time:
+    am: '{{.Hour}} giờ SA'
+    am_minute: '{{.Hour}}:{{.Minute}} SA'
+    pm: '{{.Hour}} giờ CH'
+    pm_minute: '{{.Hour}}:{{.Minute}} CH'
 controls:
   dock:
     _: Vị trí dock
@@ -1776,6 +1837,9 @@ iptv:
     server:
       _: Máy chủ
       help: Địa chỉ máy chủ Xtream Codes của nhà cung cấp IPTV, ví dụ tv.example.com:8080; không có giao thức thì dùng http
+    user_agent:
+      _: User agent
+      help: Tên trình phát gửi tới nhà cung cấp IPTV trong mỗi yêu cầu
     username:
       _: Tên người dùng
       help: Tên người dùng tài khoản IPTV của bạn
@@ -2016,6 +2080,9 @@ media:
     sendspin:
       _: Sendspin
       help: Chạy trình phát Sendspin
+    tv:
+      _: Dịch vụ TV mặc định
+      help: Dịch vụ phát kênh khi yêu cầu bằng giọng nói không nêu tên dịch vụ
 message:
   close: Đóng
 microphone:
@@ -3117,6 +3184,9 @@ voice:
       call_hangup:
         _: Gác máy
         help: Cho phép câu lệnh Home Assistant Assist như "hang up" kết thúc hoặc từ chối cuộc gọi
+      iptv:
+        _: Xem IPTV
+        help: Cho phép câu lệnh Home Assistant Assist mở một kênh IPTV
       personal:
         _: Yêu cầu cá nhân
         help: Cho phép câu lệnh Home Assistant Assist như "lịch của tôi có gì" hoặc "thêm sữa vào danh sách của tôi" thực hiện cho người được nhận diện giọng nói

@@ -179,6 +179,9 @@ func (m *Stream) start(t *track) (*track, context.Context) {
 	m.flush()
 	m.bg.Took(m)
 	m.lifecycle.Unlock()
+	if m.options.Began != nil {
+		m.options.Began()
+	}
 	m.changed()
 	return t, ctx
 }
@@ -570,5 +573,6 @@ type Options struct {
 	Arbitration    Arbitration
 	Rate, Channels int
 	Changed        func()
+	Began          func()
 }
 type Format struct{ Rate, Channels int }

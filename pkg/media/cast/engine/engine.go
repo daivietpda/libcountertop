@@ -21,10 +21,10 @@ import (
 
 const (
 	repo       = "https://github.com/ygelfand/libcountertop"
-	Tag        = "engine-full-1"
+	Tag        = "engine-full-2"
 	asset      = "engine-full-armhf.tar.xz"
-	sum        = "ee70db08ab23ffa6b0b05e33dfdac769f3f729e8d213c2c3ee3e3461257d455a"
-	size       = 102977724
+	sum        = "e3b473c8ee61a32efc39b8e1e638d6cd7fb6e1ea5afcf4610629c3bbbfa1ad40"
+	size       = 106837340
 	maxArchive = 256 << 20
 	firstToGo  = 1000
 	diskCache  = 16 << 20
@@ -38,6 +38,7 @@ type Options struct {
 	Display     string
 	Args        []string
 	Nameservers func() []string
+	Driver      Driver
 }
 
 func Install(ctx context.Context, dir string, progress func(at float32)) (string, error) {
@@ -118,6 +119,7 @@ func session(ctx context.Context, o Options) error {
 	if zone := tz.Name(); zone != "" {
 		env = append(env, "TZ="+zone)
 	}
+	env = append(env, o.Driver.env()...)
 	p, err := payload.Start(payload.Command{
 		Path: filepath.Join(o.Root, "chromium.sh"),
 		Args: append(args, "about:blank"),
