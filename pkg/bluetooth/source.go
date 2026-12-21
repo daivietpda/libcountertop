@@ -122,6 +122,7 @@ func NewSource() *Source {
 		}
 	}
 	s.stream.Stopped = func(e *avdtp.Endpoint) {
+		s.lapse()
 		if s.Stopped != nil {
 			s.Stopped(e)
 		}
@@ -665,8 +666,15 @@ func (s *Source) signal(ch *l2cap.Channel, payload []byte) ([]l2cap.Frame, error
 
 	case avdtp.SignalSuspend:
 		s.Endpoint().State = avdtp.Opened
+		s.lapse()
 	}
 	return nil, nil
+}
+
+func (s *Source) lapse() {
+	if s.stage == Streaming {
+		s.stage = Suspended
+	}
 }
 
 func (s *Source) next() ([]l2cap.Frame, error) {

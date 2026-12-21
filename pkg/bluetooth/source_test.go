@@ -142,6 +142,88 @@ func TestTheSourceStartsAStreamOnASink(t *testing.T) {
 	}
 }
 
+func streaming(t *testing.T) (*Source, *Sink) {
+	t.Helper()
+	sink := NewSink("Speaker", l2cap.MTUDefault)
+	source := NewSource()
+	first, err := source.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pump(t, source, sink, first)
+	start, err := source.Resume()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pump(t, source, sink, start)
+	if !source.Sending() {
+		t.Fatalf("the source stopped at %v", source.Stage())
+	}
+	return source, sink
+}
+
+func deliver(t *testing.T, to far, frames []l2cap.Frame) []l2cap.Frame {
+	t.Helper()
+	var out []l2cap.Frame
+	for _, f := range frames {
+		wired, err := l2cap.ParseFrame(f.Marshal())
+		if err != nil {
+			t.Fatal(err)
+		}
+		back, err := to.Receive(wired)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, back...)
+	}
+	return out
+}
+
+func startsAgain(t *testing.T, source *Source, sink *Sink) {
+	t.Helper()
+	if source.Stage() != Suspended {
+		t.Fatalf("the source is at %v with the stream %v", source.Stage(), source.Endpoint().State)
+	}
+	start, err := source.Resume()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(start) == 0 {
+		t.Fatal("the source sent no start")
+	}
+	pump(t, source, sink, start)
+	if !source.Sending() {
+		t.Fatalf("the source stopped at %v", source.Stage())
+	}
+}
+
+func TestASuspendAcceptedAfterTheSoundCameBackStartsTheStreamAgain(t *testing.T) {
+	source, sink := streaming(t)
+	ask, err := source.Suspend()
+	if err != nil {
+		t.Fatal(err)
+	}
+	accept := deliver(t, sink, ask)
+	if _, err := source.Resume(); err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, source, accept)
+	startsAgain(t, source, sink)
+}
+
+func TestASpeakerThatSuspendsTheStreamGetsItStartedAgain(t *testing.T) {
+	source, sink := streaming(t)
+	sink.Endpoint().State = avdtp.Opened
+	suspend := avdtp.Message{
+		Label:  1,
+		Type:   avdtp.Command,
+		Signal: avdtp.SignalSuspend,
+		Data:   []byte{avdtp.AddressTo(SEID)},
+	}
+	deliver(t, source, []l2cap.Frame{{CID: source.signalling, Payload: suspend.Marshal()}})
+	startsAgain(t, source, sink)
+}
+
 func TestASpeakerThatOpensSignallingIsDiscovered(t *testing.T) {
 	source := NewSource()
 	speaker := l2cap.NewManager(l2cap.MTUDefault)
