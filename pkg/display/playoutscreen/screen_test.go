@@ -216,8 +216,8 @@ func TestAnotherPlayersVideoRightAfterASmallOneStartsSmallInTheSameSpot(t *testi
 	iptv.Leave()
 	next, _ := youtube.hold(still{})
 	now, small := next.SmallWindowState()
-	if !small || now.At != was.At || stack.Floating() != next {
-		t.Fatalf("new page small=%v at %v, want small at %v", small, now.At, was.At)
+	if !small || now.Place == nil || *now.Place != *was.Place || stack.Floating() != next {
+		t.Fatalf("new page small=%v at %v, want small at %v", small, now.Place, *was.Place)
 	}
 
 	next.Expand()

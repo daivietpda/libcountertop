@@ -587,7 +587,7 @@ func (pv *Renderer) videoTransport(
 	if pv.shrinks(p) {
 		shown = append(shown, videoControl{
 			glyph: gogui.IconCompress,
-			do:    func() { p.Shrink(vw, vh, pv.pictureSize()) },
+			do:    func() { pv.shrink(p, vw, vh) },
 		})
 	}
 

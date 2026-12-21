@@ -5,6 +5,7 @@ import (
 
 	"github.com/ygelfand/libcountertop/pkg/display/geometry"
 	"github.com/ygelfand/libcountertop/pkg/display/shell"
+	config "github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
 
 func shrinking(t *testing.T) (*Page, *shell.Shell, *[]geometry.Rect, *int) {
@@ -87,6 +88,31 @@ func TestTurningKeepsTheWindowOnScreen(t *testing.T) {
 	at, _ := p.SmallWindow(800, 1280, 30)
 	if at.X+at.W > 800 || at.Y+at.H > 1280 || at.W != 384 {
 		t.Fatalf("turned window %v", at)
+	}
+}
+
+func TestASavedPlaceOpensTheWindowThere(t *testing.T) {
+	p, _, _, _ := shrinking(t)
+	p.ShrinkInto(SmallWindowState{
+		Place:   &config.PicturePlace{X: 0, Y: 1},
+		ScreenW: 1280, ScreenH: 800, Percent: 30,
+	})
+	if at, _ := p.SmallWindow(1280, 800, 30); at.X != 0 || at.Y != 800-216 {
+		t.Fatalf("opened at %v, want the bottom left corner", at)
+	}
+}
+
+func TestADroppedWindowKeepsItsCornerWhenTurned(t *testing.T) {
+	p, _, _, _ := shrinking(t)
+	p.Shrink(1280, 800, 30)
+	p.StartWindowDrag(0, 0)
+	p.DragWindow(-5000, 5000)
+	state, _ := p.SmallWindowState()
+	if *state.Place != (config.PicturePlace{X: 0, Y: 1}) {
+		t.Fatalf("dropped at %v, want the bottom left corner", *state.Place)
+	}
+	if at, _ := p.SmallWindow(800, 1280, 30); at.X != 0 || at.Y+at.H != 1280 {
+		t.Fatalf("turned window %v, want the bottom left corner", at)
 	}
 }
 

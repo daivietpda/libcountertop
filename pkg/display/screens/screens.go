@@ -156,6 +156,7 @@ type Options struct {
 	Settings   func() Settings
 	UI         *widgets.UI
 	Weather    storage.Section[schema.Weather]
+	Media      storage.Section[schema.Media]
 
 	Brand        func() theme.Theme
 	Logo         func() image.Image
@@ -295,8 +296,14 @@ func New(o Options) *App {
 		BluetoothSources: o.BluetoothSources,
 		Mini:             func() bool { return o.Settings().Media.Mini },
 		PictureSize:      func() int { return o.Settings().Media.PictureSize },
-		Music:            o.Music,
-		VideoLayers:      o.VideoLayers,
+		PicturePlace:     func() *schema.PicturePlace { return o.Settings().Media.PicturePlace },
+		PicturePlaced: func(p schema.PicturePlace) {
+			if err := schema.NewMediaWriter(o.Media).PicturePlace(p); err != nil {
+				slog.Warn("screens: saving where the small video window is", "error", err)
+			}
+		},
+		Music:       o.Music,
+		VideoLayers: o.VideoLayers,
 	})
 	a.home = homeview.New(homeview.Dependencies{
 		Engine:          o.Home,

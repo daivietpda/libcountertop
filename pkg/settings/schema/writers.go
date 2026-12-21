@@ -269,6 +269,10 @@ func (w MediaWriter) DuckDB(db float64) error {
 	return w.s.Update(func(c *Media) { c.DuckDB = db })
 }
 
+func (w MediaWriter) PicturePlace(p PicturePlace) error {
+	return w.s.Update(func(c *Media) { c.PicturePlace = &p })
+}
+
 type NetworkWriter struct{ s storage.Section[Network] }
 
 func NewNetworkWriter(s storage.Section[Network]) NetworkWriter { return NetworkWriter{s: s} }
