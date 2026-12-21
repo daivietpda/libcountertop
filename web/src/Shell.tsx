@@ -350,7 +350,14 @@ export function Shell({ device, onOut }: { device: Device; onOut: () => void }) 
         ) : app === voices ? (
           <Voices onSignedOut={signedOut} />
         ) : open === developer ? (
-          <Developer name={device.name} entities={entities} states={states} focus={focus} onSignedOut={signedOut} />
+          <Developer
+            name={device.name}
+            logging={device.logging}
+            entities={entities}
+            states={states}
+            focus={focus}
+            onSignedOut={signedOut}
+          />
         ) : (
           <Overview device={device} entities={entities} states={states} adopted={adopted} go={go} />
         )}

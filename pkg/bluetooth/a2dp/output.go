@@ -91,7 +91,7 @@ func (o *output) begin(c *connections) {
 		c.changed()
 	}
 	o.source.Delayed = func(e *avdtp.Endpoint) {
-		slog.Info("bluetooth out delay", "address", o.address, "name", o.name, "delay", e.Delay)
+		slog.Debug("bluetooth out delay", "address", o.address, "name", o.name, "delay", e.Delay)
 		c.changed()
 	}
 

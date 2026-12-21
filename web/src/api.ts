@@ -44,6 +44,7 @@ export type Device = {
   tones: boolean;
   app_groups: boolean;
   iptv: boolean;
+  logging: boolean;
 };
 
 export type IPTVNode = {
@@ -303,6 +304,9 @@ export const api = {
   setAppGroups: (groups: { id: string; name: string; color: string }[]) =>
     call<void>("/appgroups", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ groups }) }),
   resetAppGroups: () => call<void>("/appgroups", { method: "DELETE" }),
+  logLevel: () => call<{ level: string }>("/log/level"),
+  setLogLevel: (level: string) =>
+    call<{ level: string }>("/log/level", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level }) }),
   iptvCategories: () => call<IPTVNode>("/iptv"),
   flipIPTV: (path: string, on: boolean) =>
     call<IPTVNode>("/iptv/flip", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, on }) }),
