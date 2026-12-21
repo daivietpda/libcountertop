@@ -16,13 +16,13 @@ import (
 )
 
 const (
-	videoSkip   = 10 * time.Second
-	scrimAlpha  = 170
-	nextColumns = 3
-	nextShare   = 0.4
-	flickSpeed  = 300
-	fastTimes   = 2
-	fastShare   = 2.0 / 3
+	videoSkip  = 10 * time.Second
+	scrimAlpha = 170
+	nextWide   = 5
+	nextTall   = 3
+	flickSpeed = 300
+	fastTimes  = 2
+	fastShare  = 2.0 / 3
 )
 
 var (
@@ -377,8 +377,12 @@ func (pv *Renderer) videoNext(
 	bar := t.ScrollbarStyle
 	gutter := bar.Size + 2*bar.GapEdge
 	pad := t.Cfg.PaddingLarge
-	room := float32(vw) - pad.Left - pad.Right - gutter
-	cardW := (room - gap*(nextColumns-1)) / nextColumns
+	room := float32(vw) - pad.Left - pad.Right
+	across := float32(nextTall)
+	if vw > vh {
+		across = nextWide
+	}
+	cardW := (room - gap*(across-1)) / across
 	cardH := cardW * 9 / 16
 	ink := t.TextStyleDef
 	ink.Color = videoInk
@@ -428,34 +432,22 @@ func (pv *Renderer) videoNext(
 			}
 		}))
 	}
-	rows := make([]gogui.View, 0, (len(cards)+nextColumns-1)/nextColumns)
-	for len(cards) > 0 {
-		n := min(nextColumns, len(cards))
-		rows = append(rows, gogui.Row(gogui.ContainerCfg{
-			Sizing:  gogui.FillFit,
-			Padding: gogui.NoPadding,
-			Spacing: gogui.SpacingMedium,
-			Content: cards[:n],
-		}))
-		cards = cards[n:]
-	}
 	return gogui.Column(gogui.ContainerCfg{
 		Sizing:  gogui.FillFit,
 		Padding: gogui.NoPadding,
 		Spacing: gogui.SpacingSmall,
 		Content: []gogui.View{
 			gogui.Label(say.T("player.next"), quiet),
-			gogui.Column(gogui.ContainerCfg{
+			gogui.Row(gogui.ContainerCfg{
 				ID:         "video-next",
 				Sizing:     gogui.FillFit,
-				MaxHeight:  float32(vh) * nextShare,
-				Padding:    gogui.NewPadding(0, gutter, 0, 0),
+				Padding:    gogui.NewPadding(0, 0, gutter, 0),
 				Spacing:    gogui.SpacingMedium,
 				Scrollable: true,
-				ScrollMode: gogui.ScrollVerticalOnly,
+				ScrollMode: gogui.ScrollHorizontalOnly,
 				Clip:       true,
 				OnGesture:  pv.options.UI.HoldStill,
-				Content:    rows,
+				Content:    cards,
 			}),
 		},
 	})
@@ -599,15 +591,22 @@ func (pv *Renderer) videoTransport(
 		})
 	}
 
+	wide := reach() * float32(max(len(shown)-1, 0))
+	for _, b := range shown {
+		wide += b.size() * 2
+	}
+	pad := gogui.CurrentTheme().Cfg.PaddingLarge
+	scale := min(1, (float32(vw)-pad.Left-pad.Right)/max(wide, 1))
+
 	var buttons []gogui.View
 	for i, b := range shown {
-		buttons = append(buttons, pv.videoButton(fmt.Sprintf("video-%d", i), b, p))
+		buttons = append(buttons, pv.videoButton(fmt.Sprintf("video-%d", i), b, p, scale))
 	}
 	return gogui.Row(
 		gogui.ContainerCfg{
 			Sizing:  gogui.FitFit,
 			VAlign:  gogui.VAlignMiddle,
-			Spacing: gogui.SpacingPx(reach()),
+			Spacing: gogui.SpacingPx(reach() * scale),
 			Content: buttons,
 		},
 	)
@@ -620,13 +619,25 @@ type videoControl struct {
 	disabled bool
 }
 
-func (pv *Renderer) videoButton(id string, b videoControl, p *videoplayer.Page) gogui.View {
+func (b videoControl) size() float32 {
+	if b.primary {
+		return reach() * 1.2
+	}
+	return reach() * 0.9
+}
+
+func (pv *Renderer) videoButton(
+	id string,
+	b videoControl,
+	p *videoplayer.Page,
+	scale float32,
+) gogui.View {
 	t := gogui.CurrentTheme()
 	st, fill := t.TextStyleIconLarge, gogui.Color{R: 0x2a, G: 0x2a, B: 0x2a, A: 0xff}
-	st.Color, st.Size = videoInk, reach()*0.9
+	st.Color, st.Size = videoInk, b.size()*scale
 	if b.primary {
 		fill = t.Cfg.ColorAccent
-		st.Color, st.Size = t.Cfg.ColorBackground, reach()*1.2
+		st.Color = t.Cfg.ColorBackground
 	}
 	var do func(gogui.EventCtx)
 	if b.disabled {

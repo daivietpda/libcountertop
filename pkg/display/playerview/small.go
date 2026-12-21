@@ -86,7 +86,7 @@ func (pv *Renderer) smallControls(p *videoplayer.Page, look videoplayer.Look) go
 			if now.Playing && !now.Paused {
 				b = videoControl{glyph: gogui.IconPause, do: c.Pause, primary: true}
 			}
-			middle = append(middle, pv.videoButton("video-small-play", b, p))
+			middle = append(middle, pv.videoButton("video-small-play", b, p, 1))
 		}
 	}
 	return gogui.Column(gogui.ContainerCfg{
