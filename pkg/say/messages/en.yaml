@@ -2479,6 +2479,9 @@ presence:
     range:
       _: Detection range
       help: How far away the proximity sensor counts someone as present, 1 near to 5 far
+    dock:
+      _: Show dock on approach
+      help: Someone coming near shows the hidden dock until it hides again
     wake:
       _: Wake on motion
       help: Someone nearby wakes the screen from idle and keeps it awake

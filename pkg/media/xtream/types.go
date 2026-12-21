@@ -91,9 +91,7 @@ type account struct {
 		Message        string   `json:"message"`
 	} `json:"user_info"`
 	Server struct {
-		URL      string `json:"url"`
-		Port     string `json:"port"`
-		Protocol string `json:"server_protocol"`
+		URL string `json:"url"`
 	} `json:"server_info"`
 }
 

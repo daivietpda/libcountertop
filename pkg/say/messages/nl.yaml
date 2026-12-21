@@ -2465,6 +2465,9 @@ presence:
     range:
       _: Detectiebereik
       help: Hoe ver weg de nabijheidssensor iemand als aanwezig telt, 1 dichtbij tot 5 ver
+    dock:
+      _: Dock tonen bij nadering
+      help: Iemand die dichtbij komt toont het verborgen dock tot het weer verdwijnt
     wake:
       _: Wekken bij beweging
       help: Iemand in de buurt wekt het scherm uit rust en houdt het wakker

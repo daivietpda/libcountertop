@@ -2467,6 +2467,9 @@ presence:
     range:
       _: Phạm vi phát hiện
       help: Khoảng cách cảm biến tiệm cận coi là có người, từ 1 gần đến 5 xa
+    dock:
+      _: Hiện thanh dock khi có người đến gần
+      help: Có người đến gần sẽ hiện thanh dock đang ẩn cho đến khi nó ẩn lại
     wake:
       _: Đánh thức khi có chuyển động
       help: Có người ở gần sẽ đánh thức màn hình khỏi chế độ chờ và giữ nó sáng

@@ -101,7 +101,14 @@ func (p *BasicPages) Display() *shell.Page {
 				func(int) { p.options.Privacy.SetMarks(!cfg.Screen.Marks) },
 				nil,
 			}
+			if p.options.Dock != nil {
+				extra, taps := p.options.Dock().Build()
+				rows = slices.Insert(rows, dockShared, extra...)
+				acts = slices.Insert(acts, dockShared, taps...)
+			}
 			return rows, acts
 		},
 	}
 }
+
+const dockShared = 9

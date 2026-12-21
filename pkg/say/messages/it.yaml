@@ -2467,6 +2467,9 @@ presence:
     range:
       _: Raggio di rilevamento
       help: Distanza entro cui il sensore di prossimità considera presente qualcuno, da 1 vicino a 5 lontano
+    dock:
+      _: Mostra il dock all'avvicinamento
+      help: Chi si avvicina fa comparire il dock nascosto finché non si nasconde di nuovo
     wake:
       _: Riattiva al movimento
       help: Qualcuno vicino risveglia lo schermo dal riposo e lo tiene acceso

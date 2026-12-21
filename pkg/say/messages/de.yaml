@@ -2465,6 +2465,9 @@ presence:
     range:
       _: Erkennungsreichweite
       help: Wie weit entfernt der Näherungssensor jemanden als anwesend zählt, 1 nah bis 5 weit
+    dock:
+      _: Dock bei Annäherung zeigen
+      help: Wer sich nähert, blendet das versteckte Dock ein, bis es sich wieder ausblendet
     wake:
       _: Bei Bewegung aufwecken
       help: Jemand in der Nähe weckt den Bildschirm aus dem Ruhezustand und hält ihn wach

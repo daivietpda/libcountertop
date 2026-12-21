@@ -78,6 +78,7 @@ type BasicDependencies struct {
 	Dashboard   HoursControl
 	Clocks      *ClockPages
 	Idle        *IdlePages
+	Dock        func() *shell.Page
 	UISize      func() string
 	PowerPage   func() shell.View
 	Thumbnail   func(visual.Kind, int, int) *image.RGBA
