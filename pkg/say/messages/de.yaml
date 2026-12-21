@@ -162,7 +162,6 @@ actions:
     _: YouTube TV schauen
     channel: Nenne einen Sender oder eine Sendung
     ending: auf youtube tv
-    device: Es gibt kein Gerät namens {{.Device}}
     here:
       _: '{{.Show}} auf {{.Channel}} wird abgespielt'
       channel: '{{.Channel}} wird abgespielt'

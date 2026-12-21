@@ -72,19 +72,29 @@ func (g *Guide) voice(c esphome.Call) (string, error) {
 	if named == "" {
 		said, named = splitDevice(said, tvs)
 	}
+	var tv TV
+	if named != "" {
+		found, ok := findTV(tvs, named)
+		if !ok {
+			slog.Debug("youtube tv voice: not one of its tvs, passing", "device", named)
+			return "", nil
+		}
+		tv = found
+	}
 	channel, ok := findChannel(channels, said, now)
 	if !ok {
 		return say.SpeakF("actions.youtube_tv.unknown", map[string]any{"Channel": said}), nil
 	}
-
-	return g.watch(channel, tvs, named, now), nil
+	if named == "" {
+		var reply string
+		if tv, reply = g.target(tvs); reply != "" {
+			return reply, nil
+		}
+	}
+	return g.watch(channel, tv, now), nil
 }
 
-func (g *Guide) watch(channel Channel, tvs []TV, named string, now time.Time) string {
-	tv, reply := g.target(tvs, named)
-	if reply != "" {
-		return reply
-	}
+func (g *Guide) watch(channel Channel, tv TV, now time.Time) string {
 	safe.Go("youtube tv cast", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), askTime)
 		defer cancel()
@@ -111,13 +121,7 @@ func (g *Guide) watch(channel Channel, tvs []TV, named string, now time.Time) st
 	return say.SpeakF(key+".channel", data)
 }
 
-func (g *Guide) target(tvs []TV, named string) (TV, string) {
-	if named != "" {
-		if tv, ok := findTV(tvs, named); ok {
-			return tv, ""
-		}
-		return TV{}, say.SpeakF("actions.youtube_tv.device", map[string]any{"Device": named})
-	}
+func (g *Guide) target(tvs []TV) (TV, string) {
 	for _, tv := range tvs {
 		if g.Mine(tv) {
 			return tv, ""

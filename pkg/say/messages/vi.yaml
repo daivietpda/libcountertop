@@ -162,7 +162,6 @@ actions:
     _: Xem YouTube TV
     channel: Đọc tên kênh hoặc chương trình
     ending: trên youtube tv
-    device: Không có thiết bị nào tên {{.Device}}
     here:
       _: Đang phát {{.Show}} trên {{.Channel}}
       channel: Đang phát {{.Channel}}

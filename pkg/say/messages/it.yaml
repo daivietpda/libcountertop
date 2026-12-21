@@ -162,7 +162,6 @@ actions:
     _: Guarda YouTube TV
     channel: Di' un canale o un programma
     ending: su youtube tv
-    device: Non c'è nessun dispositivo chiamato {{.Device}}
     here:
       _: Riproduco {{.Show}} su {{.Channel}}
       channel: Riproduco {{.Channel}}

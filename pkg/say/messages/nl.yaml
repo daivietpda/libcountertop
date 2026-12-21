@@ -162,7 +162,6 @@ actions:
     _: YouTube TV kijken
     channel: Noem een zender of programma
     ending: op youtube tv
-    device: Er is geen apparaat met de naam {{.Device}}
     here:
       _: '{{.Show}} op {{.Channel}} wordt afgespeeld'
       channel: '{{.Channel}} wordt afgespeeld'

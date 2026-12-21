@@ -162,7 +162,6 @@ actions:
     _: Watch YouTube TV
     channel: Say a channel or a show
     ending: on youtube tv
-    device: There's no device called {{.Device}}
     here:
       _: Playing {{.Show}} on {{.Channel}}
       channel: Playing {{.Channel}}
