@@ -80,13 +80,6 @@ func (pv *Renderer) Video(w *gogui.Window, p *videoplayer.Page) gogui.View {
 			pv.options.UI.Presses.Pressable, "video-back", widgets.CornerFloating, 1,
 			func() { pv.options.Shell.Remove(p) },
 		))
-		if pv.shrinks(p) {
-			layers = append(layers, widgets.GlyphCorner(
-				pv.options.UI.Presses.Pressable, "video-shrink", gogui.IconCompress, vw,
-				widgets.CornerFloating, 1,
-				func() { p.Shrink(vw, vh, pv.pictureSize()) },
-			))
-		}
 		layers = append(layers, gogui.Column(gogui.ContainerCfg{
 			Float:       true,
 			FloatAnchor: gogui.FloatBottomLeft,
@@ -99,7 +92,7 @@ func (pv *Renderer) Video(w *gogui.Window, p *videoplayer.Page) gogui.View {
 	}
 	if look.Controls != nil {
 		if b := look.Controls.Now().Break; b != nil {
-			layers = append(layers, pv.ad(b, look.Shown && pv.shrinks(p)))
+			layers = append(layers, pv.ad(b))
 		}
 	}
 	if look.Times > 1 {
@@ -342,7 +335,7 @@ func (pv *Renderer) videoBand(
 		VAlign:  gogui.VAlignMiddle,
 		HAlign:  gogui.HAlignCenter,
 		Content: []gogui.View{
-			pv.videoTransport(p, now, c),
+			pv.videoTransport(p, now, c, vw, vh),
 		},
 	}))
 
@@ -507,11 +500,8 @@ func (pv *Renderer) live(
 	)
 }
 
-func (pv *Renderer) ad(b *nowplaying.Break, belowCorner bool) gogui.View {
+func (pv *Renderer) ad(b *nowplaying.Break) gogui.View {
 	top := reach() * 0.5
-	if belowCorner {
-		top = float32(widgets.CornerSide()) + 2*gogui.PadLarge
-	}
 	label := say.T("player.ad")
 	if b.Clips > 0 {
 		label = say.F("player.ad_clip", map[string]any{"Clip": b.Clip, "Clips": b.Clips})
@@ -560,6 +550,7 @@ func (pv *Renderer) videoTransport(
 	p *videoplayer.Page,
 	now nowplaying.Now,
 	c videoplayer.Controls,
+	vw, vh int,
 ) gogui.View {
 	atLive := now.LiveWithin > 0 && liveAt(now) > 0 && liveAt(now)-now.Elapsed <= now.LiveWithin
 	middle := videoControl{glyph: gogui.IconPlay, do: c.Play, primary: true}
@@ -600,6 +591,12 @@ func (pv *Renderer) videoTransport(
 			c.Stop()
 			pv.options.Shell.Remove(p)
 		}})
+	}
+	if pv.shrinks(p) {
+		shown = append(shown, videoControl{
+			glyph: gogui.IconCompress,
+			do:    func() { p.Shrink(vw, vh, pv.pictureSize()) },
+		})
 	}
 
 	var buttons []gogui.View
