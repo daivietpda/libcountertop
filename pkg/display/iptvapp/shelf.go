@@ -15,18 +15,32 @@ func (a *App) choice(p *Page) (category, filter string) {
 }
 
 func (a *App) header(p *Page, cats []xtream.Category, all, find string) gogui.View {
-	category, filter := a.choice(p)
+	category, _ := a.choice(p)
 	options := make([]gogui.SelectOption, 0, len(cats)+1)
 	options = append(options, gogui.NewSelectOption(all, ""))
 	for _, c := range cats {
 		options = append(options, gogui.NewSelectOption(c.Name, c.ID))
 	}
+	picker := selector("iptv-category-"+p.name, options, category, func(v string) {
+		a.mu.Lock()
+		a.category[p] = v
+		a.mu.Unlock()
+	})
+	return headed(picker, a.search(p, find))
+}
+
+func selector(
+	id string,
+	options []gogui.SelectOption,
+	chosen string,
+	pick func(string),
+) gogui.View {
 	reach := style.Reach()
-	picker := gogui.Select(gogui.SelectCfg{
-		ID:        "iptv-category-" + p.name,
+	return gogui.Select(gogui.SelectCfg{
+		ID:        id,
 		TextStyle: gogui.CurrentTheme().Cfg.TextStyleDef,
 		Options:   options,
-		Selected:  []string{category},
+		Selected:  []string{chosen},
 		Padding:   gogui.NewPadding(reach*0.18, reach*0.32, reach*0.18, reach*0.32),
 		Radius:    gogui.RadiusLarge,
 		Sizing:    gogui.FitFit,
@@ -34,13 +48,22 @@ func (a *App) header(p *Page, cats []xtream.Category, all, find string) gogui.Vi
 			if len(values) == 0 {
 				return
 			}
-			a.mu.Lock()
-			a.category[p] = values[0]
-			a.mu.Unlock()
+			pick(values[0])
 			e.Window.InvalidateLayout()
 		},
 	})
-	search := a.o.UI.Search(gogui.InputCfg{
+}
+
+func headed(views ...gogui.View) gogui.View {
+	return gogui.Row(gogui.ContainerCfg{
+		Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingMedium,
+		VAlign: gogui.VAlignMiddle, Content: views,
+	})
+}
+
+func (a *App) search(p *Page, find string) gogui.View {
+	_, filter := a.choice(p)
+	return a.o.UI.Search(gogui.InputCfg{
 		ID:          "iptv-find-" + p.name,
 		Text:        filter,
 		Placeholder: find,
@@ -52,10 +75,6 @@ func (a *App) header(p *Page, cats []xtream.Category, all, find string) gogui.Vi
 			e.Window.InvalidateLayout()
 		},
 	}, nil)
-	return gogui.Row(gogui.ContainerCfg{
-		Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingMedium,
-		VAlign: gogui.VAlignMiddle, Content: []gogui.View{picker, search},
-	})
 }
 
 func (a *App) spinning(w *gogui.Window, views ...gogui.View) gogui.View {

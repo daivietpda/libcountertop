@@ -1834,6 +1834,14 @@ iptv:
   series: Series
   noaccount: Enter your IPTV server, username and password in Settings
   noguide: No guide
+  favorites: Favorites
+  more: '{{.N}} more'
+  picks:
+    live: Live TV categories
+    all: All categories
+    none: None
+    find: Search categories
+    count: '{{.N}} of {{.Of}}'
   nothing: No channels found
   refused: The IPTV server refused this account
   setting:

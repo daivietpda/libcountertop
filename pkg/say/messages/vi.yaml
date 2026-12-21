@@ -1828,6 +1828,14 @@ iptv:
   series: Phim bộ
   noaccount: Nhập máy chủ, tên người dùng và mật khẩu IPTV trong Cài đặt
   noguide: Không có lịch phát sóng
+  favorites: Yêu thích
+  more: 'Thêm {{.N}}'
+  picks:
+    live: Danh mục truyền hình trực tiếp
+    all: Tất cả danh mục
+    none: Không có
+    find: Tìm danh mục
+    count: '{{.N}} trên {{.Of}}'
   nothing: Không tìm thấy kênh
   refused: Máy chủ IPTV đã từ chối tài khoản này
   setting:

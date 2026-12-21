@@ -44,6 +44,7 @@ type Device struct {
 	Sounds   bool     `json:"sounds"`
 	Tones    bool     `json:"tones"`
 	Groups   bool     `json:"app_groups"`
+	IPTV     bool     `json:"iptv"`
 }
 
 type States interface {
@@ -82,6 +83,7 @@ type Options struct {
 	Tones  Tones
 	// AppGroups lets the web page edit the Apps screen's sections.
 	AppGroups AppGroups
+	IPTV      http.Handler
 }
 
 type API struct {
@@ -211,6 +213,14 @@ func (a *API) Routes() map[string]http.Handler {
 		"GET " + Prefix + "/tones/{value}":                auth(a.tone),
 		"POST " + Prefix + "/tones/{value}/play":          auth(a.playTone),
 	}
+	if a.o.IPTV != nil {
+		at := Prefix + "/iptv"
+		inner := a.require(http.StripPrefix(at, a.o.IPTV))
+		for _, method := range []string{"GET", "PUT"} {
+			routes[method+" "+at] = inner
+			routes[method+" "+at+"/*"] = inner
+		}
+	}
 	for name, h := range a.o.Pages {
 		at := Prefix + "/" + name
 		inner := a.require(http.StripPrefix(at, h))
@@ -258,6 +268,7 @@ func (a *API) device(w http.ResponseWriter, _ *http.Request) {
 	d.Sounds = len(a.o.Sounds) > 0
 	d.Tones = a.o.Tones != nil
 	d.Groups = a.o.AppGroups != nil
+	d.IPTV = a.o.IPTV != nil
 	if a.o.States != nil {
 		d.Speakers = slices.ContainsFunc(a.o.States.Actions(), func(act esphome.Action) bool {
 			return act.Name == "bluetooth_speakers"

@@ -109,7 +109,7 @@ func (s *Service) save(st Setting, v string) error {
 	if err := setting.Store(s.o.Settings, st, v); err != nil {
 		return err
 	}
-	if s.o.Settings.Read() != before {
+	if !s.o.Settings.Read().SameAccount(before) {
 		s.forget()
 		s.Open()
 	}
@@ -310,7 +310,13 @@ func (s *Service) Channels(category string) ([]Channel, bool, error) {
 	return load(
 		s,
 		keyed(s.channels, category),
-		func(ctx context.Context, c *Client) ([]Channel, error) { return c.LiveChannels(ctx, category) },
+		func(ctx context.Context, c *Client) ([]Channel, error) {
+			got, err := c.LiveChannels(ctx, category)
+			if err == nil && category == "" {
+				s.prune(got)
+			}
+			return got, err
+		},
 	)
 }
 
@@ -373,6 +379,7 @@ func (s *Service) Channel(ctx context.Context, said string) (Channel, error) {
 	if err != nil {
 		return Channel{}, err
 	}
+	all = s.offered(ctx, c, all)
 	var candidates []match.Candidate
 	for _, ch := range all {
 		key := strconv.FormatInt(ch.ID, 10)
@@ -424,6 +431,7 @@ func (s *Service) allChannels(ctx context.Context, c *Client) ([]Channel, error)
 	if err != nil {
 		return nil, err
 	}
+	s.prune(got)
 	s.mu.Lock()
 	if !sh.busy {
 		sh.items, sh.err, sh.at, sh.loaded = got, nil, time.Now(), true

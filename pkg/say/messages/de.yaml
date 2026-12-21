@@ -1828,6 +1828,14 @@ iptv:
   series: Serien
   noaccount: Server, Benutzername und Passwort für IPTV in den Einstellungen eingeben
   noguide: Kein Programm
+  favorites: Favoriten
+  more: '{{.N}} weitere'
+  picks:
+    live: Live-TV-Kategorien
+    all: Alle Kategorien
+    none: Keine
+    find: Kategorien suchen
+    count: '{{.N}} von {{.Of}}'
   nothing: Keine Sender gefunden
   refused: Der IPTV-Server hat dieses Konto abgelehnt
   setting:

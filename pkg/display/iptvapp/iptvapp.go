@@ -49,6 +49,7 @@ type App struct {
 	pictures *covers.Covers
 
 	mu       sync.Mutex
+	at       string
 	category map[*Page]string
 	filter   map[*Page]string
 	movie    xtream.Movie
@@ -99,6 +100,12 @@ func (a *App) Screen(v shell.View) *navigation.Screen {
 		return &navigation.Screen{
 			Title: title, View: v, Build: a.gated(build), Fixed: true, Settings: settings,
 		}
+	}
+	switch t := v.(type) {
+	case *Picks:
+		return a.picksScreen(t)
+	case *Favorites:
+		return a.favoritesScreen(t)
 	}
 	switch v {
 	case a.home:

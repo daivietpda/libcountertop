@@ -1828,6 +1828,14 @@ iptv:
   series: Series
   noaccount: Vul je IPTV-server, gebruikersnaam en wachtwoord in bij Instellingen
   noguide: Geen gids
+  favorites: Favorieten
+  more: '{{.N}} meer'
+  picks:
+    live: Live-tv-categorieën
+    all: Alle categorieën
+    none: Geen
+    find: Categorieën zoeken
+    count: '{{.N}} van {{.Of}}'
   nothing: Geen zenders gevonden
   refused: De IPTV-server heeft dit account geweigerd
   setting:

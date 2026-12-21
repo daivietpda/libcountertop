@@ -109,6 +109,7 @@ func (s Shared) Clone() Shared {
 	s.Radio = s.Radio.Clone()
 	s.Voice = s.Voice.Clone()
 	s.YouTubeAccounts = s.YouTubeAccounts.Clone()
+	s.IPTV = s.IPTV.Clone()
 	return s
 }
 

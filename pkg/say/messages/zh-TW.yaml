@@ -1834,6 +1834,14 @@ iptv:
   series: 影集
   noaccount: 請在設定中輸入您的 IPTV 伺服器、使用者名稱與密碼
   noguide: 無節目表
+  favorites: 我的最愛
+  more: '還有 {{.N}} 個'
+  picks:
+    live: 直播電視分類
+    all: 所有分類
+    none: 無
+    find: 搜尋分類
+    count: '{{.N}} / {{.Of}}'
   nothing: 找不到頻道
   refused: IPTV 伺服器拒絕此帳戶
   setting:

@@ -13,6 +13,8 @@ type Props = {
   extra?: ReactNode;
   // extras puts something beside a field's control, such as buttons to play a sound.
   extras?: (domain: string, field: Field) => ReactNode;
+  // after puts something under a group's fields, such as an editor for that group's lists.
+  after?: (group: SettingsGroup) => ReactNode;
   // restartNeeded is whether changes wait on a restart, for notes that say so.
   restartNeeded?: boolean;
 };
@@ -28,7 +30,7 @@ export function tabFor(section: Section, focus: string): string {
   return "";
 }
 
-export function Settings({ section, focus, change, extra, extras, restartNeeded }: Props) {
+export function Settings({ section, focus, change, extra, extras, after, restartNeeded }: Props) {
   const showNote = !!section.note && (!section.noteOnRestart || !!restartNeeded);
   const top = section.groups.filter((g) => !g.title);
   const titled = section.groups.map((g, i) => ({ g, i })).filter(({ g }) => !!g.title);
@@ -79,6 +81,7 @@ export function Settings({ section, focus, change, extra, extras, restartNeeded 
               {g.title}
             </Text>
             {rows(g)}
+            {after?.(g)}
           </Stack>
         ))
       ) : (
@@ -100,7 +103,10 @@ export function Settings({ section, focus, change, extra, extras, restartNeeded 
           {titled.map(({ g, i }) => (
             <Tabs.Panel key={g.title} value={groupID(section.slug, i)} pt="md">
               <div id={groupID(section.slug, i)} style={{ scrollMarginTop: 72 }}>
-                {rows(g)}
+                <Stack gap="lg">
+                  {rows(g)}
+                  {after?.(g)}
+                </Stack>
               </div>
             </Tabs.Panel>
           ))}

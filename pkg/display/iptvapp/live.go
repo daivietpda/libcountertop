@@ -1,6 +1,7 @@
 package iptvapp
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,12 +16,22 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
+const (
+	favoritesKey = "\x00favorites"
+	groupKey     = "g\x00"
+	categoryKey  = "c\x00"
+)
+
 func (a *App) guide(w *gogui.Window) gogui.View {
-	category, filter := a.choice(a.live)
-	cats, _, _ := a.o.IPTV.Categories()
-	head := a.header(a.live, cats, say.T("iptv.all"), say.T("iptv.find"))
-	chans, loaded, err := a.o.IPTV.Channels(category)
-	shared := sharedPrefix(chans)
+	_, filter := a.choice(a.live)
+	whole, _, _ := a.o.IPTV.Tree()
+	shown := whole.Picked(a.o.IPTV.Pick())
+	if shown == nil {
+		shown = &xtream.Node{}
+	}
+	head := a.liveHeader(shown)
+	chans, loaded, err := a.liveChannels(shown)
+	shared := xtream.SharedPrefix(names(chans))
 	chans = matching(chans, filter, func(c xtream.Channel) string { return c.Name })
 	var body gogui.View
 	switch {
@@ -63,37 +74,90 @@ func (a *App) clock(t time.Time) string {
 	return t.Format("3:04")
 }
 
-func sharedPrefix(chans []xtream.Channel) string {
-	if len(chans) < 2 {
-		return ""
+func names(chans []xtream.Channel) []string {
+	out := make([]string, len(chans))
+	for i, c := range chans {
+		out[i] = c.Name
 	}
-	first := chans[0].Name
-	for i := len(first) - 1; i >= 0; i-- {
-		if first[i] != '|' && first[i] != ':' {
-			continue
-		}
-		prefix := first[:i+1]
-		if all(chans, func(c xtream.Channel) bool {
-			return strings.HasPrefix(c.Name, prefix) &&
-				strings.TrimSpace(c.Name[len(prefix):]) != ""
-		}) {
-			return prefix
-		}
+	return out
+}
+
+func (a *App) liveChoice() (at, category string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.at, a.category[a.live]
+}
+
+func (a *App) group(shown *xtream.Node) string {
+	at, _ := a.liveChoice()
+	if trail := shown.Trail(at); trail != nil && !trail[len(trail)-1].Leaf() {
+		return at
 	}
 	return ""
 }
 
-func all(chans []xtream.Channel, ok func(xtream.Channel) bool) bool {
-	for _, c := range chans {
-		if !ok(c) {
-			return false
+func places(n *xtream.Node, trail []string, add func(label, value string)) {
+	for _, c := range n.Children {
+		here := strings.Join(append(trail, c.Label), " › ")
+		if c.Leaf() {
+			add(here, categoryKey+c.Category.ID)
+			continue
 		}
+		if len(c.Children) > 1 {
+			add(here, groupKey+c.Path)
+		}
+		places(c, append(trail, c.Label), add)
 	}
-	return true
 }
 
-func shown(name, shared string) string {
-	return strings.TrimSpace(strings.TrimPrefix(name, shared))
+func (a *App) liveHeader(shown *xtream.Node) gogui.View {
+	at, category := a.liveChoice()
+	chosen := groupKey + a.group(shown)
+	switch {
+	case at == favoritesKey:
+		chosen = favoritesKey
+	case category != "":
+		chosen = categoryKey + category
+	}
+	options := []gogui.SelectOption{
+		gogui.NewSelectOption(say.T("iptv.favorites"), favoritesKey),
+		gogui.NewSelectOption(say.T("iptv.all"), groupKey),
+	}
+	places(shown, nil, func(label, value string) {
+		options = append(options, gogui.NewSelectOption(label, value))
+	})
+	picker := selector("iptv-where", options, chosen, func(v string) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		switch {
+		case v == favoritesKey:
+			a.at, a.category[a.live] = favoritesKey, ""
+		case strings.HasPrefix(v, groupKey):
+			a.at, a.category[a.live] = strings.TrimPrefix(v, groupKey), ""
+		default:
+			a.at, a.category[a.live] = "", strings.TrimPrefix(v, categoryKey)
+		}
+	})
+	return headed(picker, a.search(a.live, say.T("iptv.find")))
+}
+
+func (a *App) liveChannels(shown *xtream.Node) ([]xtream.Channel, bool, error) {
+	at, category := a.liveChoice()
+	switch {
+	case at == favoritesKey:
+		return a.o.IPTV.FavoriteChannels()
+	case category != "":
+		return a.o.IPTV.Channels(category)
+	}
+	chans, loaded, err := a.o.IPTV.Offered()
+	path := a.group(shown)
+	if path == "" || !loaded {
+		return chans, loaded, err
+	}
+	paths := xtream.LeafPaths(shown)
+	return slices.DeleteFunc(slices.Clone(chans), func(c xtream.Channel) bool {
+		return !xtream.Under(paths[c.Category], path)
+	}), loaded, err
 }
 
 func (a *App) row(
@@ -104,7 +168,7 @@ func (a *App) row(
 	now time.Time,
 ) guide.Row {
 	key := strconv.FormatInt(c.ID, 10)
-	name := shown(c.Name, shared)
+	name := xtream.Shown(c.Name, shared)
 	body := gogui.CurrentTheme().Cfg.TextStyleDef
 	quiet := widgets.Secondary()
 	side := style.Reach() * 0.6

@@ -31,6 +31,7 @@ import { Developer } from "./Developer";
 import { api, follow, SignedOut, type Description, type Device, type Domain, type State } from "./api";
 import { Events, type Seen } from "./Events";
 import { Heart } from "./Heart";
+import { IPTVCategories } from "./IPTVCategories";
 import { Logo } from "./Logo";
 import { notifications } from "./notify";
 import { Overview } from "./Overview";
@@ -318,6 +319,11 @@ export function Shell({ device, onOut }: { device: Device; onOut: () => void }) 
                   src={api.soundURL(domain, field.name, field.value)}
                   device={() => api.playSound(domain, field.name)}
                 />
+              ) : null
+            }
+            after={(g) =>
+              device.iptv && g.entries.some((e) => e.domain === "iptv") ? (
+                <IPTVCategories onSignedOut={signedOut} />
               ) : null
             }
             extra={

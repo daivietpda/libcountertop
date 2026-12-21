@@ -2,6 +2,7 @@ package iptvapp
 
 import (
 	"slices"
+	"strconv"
 
 	"github.com/ygelfand/libcountertop/pkg/display/menu"
 	"github.com/ygelfand/libcountertop/pkg/display/settings"
@@ -23,9 +24,41 @@ func SettingsPage(s *xtream.Service) *shell.Page {
 				Label: say.T("iptv.expires"), Value: acc.Expires.Format("2006-01-02"),
 			})
 		}
-		return slices.Concat(head, fields), slices.Concat(make([]func(int), len(head)), taps)
+		tail := []menu.Row{
+			{
+				Label: say.T("iptv.picks.live"),
+				Value: summary(s),
+				Open:  func() menu.View { return NewPicks(s) },
+			},
+			{
+				Label: say.T("iptv.favorites"),
+				Value: strconv.Itoa(len(s.Favorites())),
+				Open:  func() menu.View { return NewFavorites(s) },
+			},
+		}
+		return slices.Concat(head, fields, tail),
+			slices.Concat(make([]func(int), len(head)), taps, make([]func(int), len(tail)))
 	}
 	return page
+}
+
+func summary(s *xtream.Service) string {
+	pick := s.Pick()
+	if len(pick.Off) == 0 {
+		return say.T("iptv.picks.all")
+	}
+	root, loaded, _ := s.Tree()
+	if !loaded {
+		return ""
+	}
+	switch st, on, of := root.State(pick); st {
+	case xtream.AllOn:
+		return say.T("iptv.picks.all")
+	case xtream.AllOff:
+		return say.T("iptv.picks.none")
+	default:
+		return say.F("iptv.picks.count", map[string]any{"N": on, "Of": of})
+	}
 }
 
 func Says(st xtream.Status) string {

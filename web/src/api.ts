@@ -43,7 +43,18 @@ export type Device = {
   sounds: boolean;
   tones: boolean;
   app_groups: boolean;
+  iptv: boolean;
 };
+
+export type IPTVNode = {
+  path: string;
+  label: string;
+  state: "on" | "some" | "off";
+  on: number;
+  of: number;
+  children?: IPTVNode[];
+};
+export type IPTVChannel = { id: number; name: string; favorite: boolean };
 
 export type Speaker = {
   address: string;
@@ -292,6 +303,13 @@ export const api = {
   setAppGroups: (groups: { id: string; name: string; color: string }[]) =>
     call<void>("/appgroups", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ groups }) }),
   resetAppGroups: () => call<void>("/appgroups", { method: "DELETE" }),
+  iptvCategories: () => call<IPTVNode>("/iptv"),
+  flipIPTV: (path: string, on: boolean) =>
+    call<IPTVNode>("/iptv/flip", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, on }) }),
+  iptvChannels: (q: string, signal?: AbortSignal) =>
+    call<{ channels: IPTVChannel[]; more: number }>("/iptv/channels?q=" + encodeURIComponent(q), { signal }),
+  setIPTVFavorite: (id: number, on: boolean) =>
+    call<void>(`/iptv/favorites/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) }),
   timers: () => call<TimersView>("/timers/"),
   startTimer: (name: string, seconds: number) => post("/timers/", { name, seconds }),
   pauseTimer: (id: string) => post(`/timers/${encodeURIComponent(id)}/pause`),

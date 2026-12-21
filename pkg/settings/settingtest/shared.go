@@ -275,6 +275,10 @@ var Shared = Coverage{
 
 		"TV.Favorites": "starred in the TV app and on its Favorites page",
 
+		"IPTV.Live.On":   "the IPTV settings page's category tree, on the panel and the web page",
+		"IPTV.Live.Off":  "the same",
+		"IPTV.Favorites": "starred on the IPTV settings page's Favorites page, on the panel and the web page",
+
 		"Home.Picks":            "Home control's entity pickers, keyed by selection",
 		"Cameras.Pick.All":      "the cameras app's entity picker",
 		"Cameras.Pick.Labels":   "the cameras app's entity picker",
