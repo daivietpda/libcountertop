@@ -2,9 +2,7 @@ package satellite
 
 import (
 	"slices"
-	"sync"
 	"testing"
-	"time"
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
@@ -169,25 +167,12 @@ func TestTheStopWordNeedsSomethingToStop(t *testing.T) {
 	}
 }
 
-func applied(t *testing.T, done <-chan struct{}) {
-	t.Helper()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the selection never applied")
-	}
-}
-
 func TestASelectionIsSavedSlotBySlot(t *testing.T) {
 	s, vs, _, _, _, saved := fixture("A", "")
-	done := make(chan struct{}, 1)
-	s.OnWakeWord(
-		func(ids []string) []string { return []string{"", "B"} },
-		func() { done <- struct{}{} },
-	)
+	var told bool
+	s.OnWakeWord(func(ids []string) []string { return []string{"", "B"} }, func() { told = true })
 
 	vs.OnSetActiveWakeWords([]string{"B"})
-	applied(t, done)
 
 	if saved[0] != "" || saved[1] != "B" || len(saved) != 2 {
 		t.Errorf("saved %v", saved)
@@ -196,77 +181,37 @@ func TestASelectionIsSavedSlotBySlot(t *testing.T) {
 		!slices.Equal(vs.ActiveWakeWords, []string{"B"}) {
 		t.Errorf("slots %v advertised %v", s.Slots(), vs.ActiveWakeWords)
 	}
-}
-
-func TestASelectionThatDownloadsLeavesTheConnectionFree(t *testing.T) {
-	s, vs, _, _, _, _ := fixture("A", "")
-	release := make(chan struct{})
-	done := make(chan struct{}, 1)
-	s.OnWakeWord(
-		func(ids []string) []string { <-release; return ids },
-		func() { done <- struct{}{} },
-	)
-
-	returned := make(chan struct{})
-	go func() {
-		vs.OnSetActiveWakeWords([]string{"B"})
-		close(returned)
-	}()
-	select {
-	case <-returned:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the selection held the connection while its wake word loaded")
-	}
-
-	close(release)
-	applied(t, done)
-	if !slices.Equal(s.Slots(), []string{"B"}) {
-		t.Errorf("slots %v", s.Slots())
+	if !told {
+		t.Error("the selection callback did not run")
 	}
 }
 
-func TestTheNewestSelectionWins(t *testing.T) {
+func TestAgainReappliesTheSelectionAndSaysWhetherItChanged(t *testing.T) {
 	s, vs, _, _, _, saved := fixture("A", "")
-	release := make(chan struct{})
-	var mu sync.Mutex
-	var loaded [][]string
-	done := make(chan struct{}, 3)
-	s.OnWakeWord(
-		func(ids []string) []string {
-			mu.Lock()
-			loaded = append(loaded, ids)
-			first := len(loaded) == 1
-			mu.Unlock()
-			if first {
-				<-release
-			}
-			return ids
-		},
-		func() { done <- struct{}{} },
-	)
+	downloaded := false
+	again := s.OnWakeWord(func(ids []string) []string {
+		if ids[0] == "B" && !downloaded {
+			return []string{"B", ""}
+		}
+		if ids[0] == "B" {
+			return []string{"A", ""}
+		}
+		return ids
+	}, nil)
 
 	vs.OnSetActiveWakeWords([]string{"B"})
-	for {
-		mu.Lock()
-		n := len(loaded)
-		mu.Unlock()
-		if n == 1 {
-			break
-		}
-		time.Sleep(time.Millisecond)
+	if !slices.Equal(s.Slots(), []string{"B", ""}) || saved[0] != "B" {
+		t.Fatalf("slots %v saved %v while B downloads", s.Slots(), saved)
 	}
-	vs.OnSetActiveWakeWords([]string{"C"})
-	vs.OnSetActiveWakeWords([]string{"D"})
-	close(release)
-	applied(t, done)
-	applied(t, done)
 
-	mu.Lock()
-	defer mu.Unlock()
-	if len(loaded) != 2 || !slices.Equal(loaded[1], []string{"D"}) {
-		t.Errorf("loaded %v", loaded)
+	downloaded = true
+	if !again() {
+		t.Fatal("again said nothing changed after B failed")
 	}
-	if !slices.Equal(s.Slots(), []string{"D"}) || saved[0] != "D" {
-		t.Errorf("slots %v saved %v", s.Slots(), saved)
+	if !slices.Equal(s.Slots(), []string{"A", ""}) || saved[0] != "A" {
+		t.Errorf("slots %v saved %v after B failed", s.Slots(), saved)
+	}
+	if again() {
+		t.Error("again said something changed when nothing did")
 	}
 }

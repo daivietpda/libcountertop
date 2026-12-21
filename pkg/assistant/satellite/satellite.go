@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
-	"sync/atomic"
 
 	esphome "github.com/ygelfand/go-esphome-device"
 	"google.golang.org/protobuf/proto"
@@ -62,9 +61,6 @@ type Satellite struct {
 	turn      *turn.Conversation
 	selection wakeslots.Selection
 	options   Options
-
-	choosing sync.Mutex
-	asked    atomic.Uint64
 }
 
 func New(vs *esphome.VoiceSatellite, deps turn.Dependencies, options Options) *Satellite {
@@ -199,18 +195,22 @@ func (s *Satellite) Stop() bool {
 }
 
 // Home Assistant takes the echoed list as authoritative and reverts a slot missing from it.
-func (s *Satellite) OnWakeWord(load func(ids []string) []string, selected func()) {
+func (s *Satellite) OnWakeWord(
+	load func(ids []string) []string,
+	selected func(),
+) (again func() bool) {
+	var choosing sync.Mutex
 	s.vs.OnSetActiveWakeWords = func(ids []string) {
-		ids = slices.Clone(ids)
-		asked := s.asked.Add(1)
-		safe.Go("wake word selection", func() {
-			s.choosing.Lock()
-			defer s.choosing.Unlock()
-			if s.asked.Load() != asked {
-				return
-			}
-			s.choose(load(ids), ids, selected)
-		})
+		choosing.Lock()
+		defer choosing.Unlock()
+		s.choose(load(ids), ids, selected)
+	}
+	return func() bool {
+		choosing.Lock()
+		defer choosing.Unlock()
+		before := s.Slots()
+		s.choose(load(before), before, selected)
+		return !slices.Equal(before, s.Slots())
 	}
 }
 
