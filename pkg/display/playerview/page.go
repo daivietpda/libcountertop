@@ -107,6 +107,9 @@ func (p *Renderer) Body(w *gogui.Window) gogui.View {
 		p.options.Shell.Controls(),
 		p.options.Shell.Pop,
 	))
+	layers = append(
+		layers,
+		p.corners(p.options.Player.Transport(), vw, p.options.Shell.Controls())...)
 	if music := p.options.Music; music != nil && p.options.Player.From() == nowplaying.FromGroup {
 		layers = append(layers, widgets.IconCorner(
 			p.options.UI.Presses.Pressable,
@@ -121,6 +124,7 @@ func (p *Renderer) Body(w *gogui.Window) gogui.View {
 			},
 		))
 	}
+	layers = append(layers, p.popups(w, p.options.Player.Transport())...)
 	return gogui.Column(gogui.ContainerCfg{
 		Sizing:  gogui.FillFill,
 		Padding: gogui.NoPadding,

@@ -62,10 +62,21 @@ func IconCorner(
 	level float32,
 	tap func(),
 ) gogui.View {
+	return IconCornerAt(press, id, name, vw, 0, look, level, tap)
+}
+
+func IconCornerAt(
+	press Pressable,
+	id, name string,
+	vw, slot int,
+	look CornerLook,
+	level float32,
+	tap func(),
+) gogui.View {
 	level = look.level(level)
 	st := cornerStyle()
 	st.Family = icons.Family
-	x := vw - int(gogui.PadLarge) - CornerSide()
+	x := vw - int(gogui.PadLarge) - CornerSide() - slot*(CornerSide()+int(gogui.PadSmall))
 	return placeCorner(
 		x,
 		level,

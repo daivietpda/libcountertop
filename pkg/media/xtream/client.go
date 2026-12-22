@@ -184,8 +184,25 @@ func (c *Client) Guide(ctx context.Context, channel int64, most int) ([]Programm
 }
 
 func (c *Client) LiveURL(channel int64) string {
-	return fmt.Sprintf("%s/live/%s/%s/%d.m3u8",
-		c.base, url.PathEscape(c.username), url.PathEscape(c.password), channel)
+	return fmt.Sprintf("%s%d.m3u8", c.livePrefix(), channel)
+}
+
+func (c *Client) livePrefix() string {
+	return fmt.Sprintf("%s/live/%s/%s/",
+		c.base, url.PathEscape(c.username), url.PathEscape(c.password))
+}
+
+func (c *Client) LiveChannel(u string) (int64, bool) {
+	rest, ok := strings.CutPrefix(u, c.livePrefix())
+	if !ok {
+		return 0, false
+	}
+	rest, ok = strings.CutSuffix(rest, ".m3u8")
+	if !ok {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(rest, 10, 64)
+	return id, err == nil
 }
 
 func id(b json.RawMessage) string {

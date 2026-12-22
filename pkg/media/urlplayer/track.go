@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -451,6 +452,18 @@ func (t *track) Place() (time.Duration, bool) {
 }
 
 func (t *track) Label() string { return "" }
+
+func (t *track) Cast() (cast.Media, bool) {
+	if t.feed != nil {
+		return cast.Media{}, false
+	}
+	u, err := url.Parse(t.media.URL())
+	m := t.media
+	if md, ok := t.player.described(); ok {
+		m.Metadata = md
+	}
+	return m, err == nil && (u.Scheme == "http" || u.Scheme == "https")
+}
 
 func (t *track) Marks() []playback.Mark { return t.player.marked() }
 

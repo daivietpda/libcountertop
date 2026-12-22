@@ -193,12 +193,23 @@ func (p *Renderer) transport(now nowplaying.Now, l look) gogui.View {
 			primary: true,
 		}
 	}
-	var shown []gogui.View
-	for i, b := range []control{
-		{glyph: gogui.IconFastBackward, do: nowplaying.Controller.Previous, need: nowplaying.CanPrevious},
+	buttons := []control{
+		{
+			glyph: gogui.IconFastBackward,
+			do:    nowplaying.Controller.Previous,
+			need:  nowplaying.CanPrevious,
+		},
 		middle,
 		{glyph: gogui.IconFastForward, do: nowplaying.Controller.Next, need: nowplaying.CanNext},
-	} {
+	}
+	if p.remote() {
+		buttons = []control{
+			middle,
+			{glyph: gogui.IconStop, do: nowplaying.Controller.Stop, need: nowplaying.CanStop},
+		}
+	}
+	var shown []gogui.View
+	for i, b := range buttons {
 		if b.need != 0 && !now.Can.Has(b.need) {
 			continue
 		}
@@ -256,7 +267,7 @@ func (p *Renderer) extras(now nowplaying.Now, l look) (gogui.View, gogui.View) {
 		words = p.round("player-lyrics", icons.Glyph(icons.Named("mdi:microphone-variant")), lit,
 			side, gogui.ColorTransparent, p.flip)
 	}
-	if now.Can.Has(nowplaying.CanStop) {
+	if now.Can.Has(nowplaying.CanStop) && !p.remote() {
 		stop = p.round("player-stop", gogui.IconStop, st, side, gogui.ColorTransparent,
 			func() { p.options.Player.Transport().Stop() })
 	}

@@ -2355,6 +2355,11 @@ place:
 player:
   ad: Quảng cáo
   ad_clip: Quảng cáo {{.Clip}} / {{.Clips}}
+  cast_failed: Không bắt đầu được
+  cast_none: Không tìm thấy thiết bị
+  cast: Truyền
+  cast_idle: Không có gì đang phát
+  cast_to: Truyền tới
   full: Trình phát đầy đủ
   live: TRỰC TIẾP
   lyrics: Lời bài hát

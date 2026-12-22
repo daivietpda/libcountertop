@@ -13,6 +13,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/display/theme"
 	"github.com/ygelfand/libcountertop/pkg/display/ui"
 	"github.com/ygelfand/libcountertop/pkg/display/videopage"
+	"github.com/ygelfand/libcountertop/pkg/media/castto"
 	"github.com/ygelfand/libcountertop/pkg/media/cenc"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
 	"github.com/ygelfand/libcountertop/pkg/media/playout"
@@ -341,6 +342,16 @@ type marked struct{ playout.Controls }
 func (m marked) Wakes() bool {
 	w, ok := m.Controls.(interface{ Wakes() bool })
 	return ok && w.Wakes()
+}
+
+func (m marked) Cast() (castto.Handoff, bool) {
+	c, ok := m.Controls.(interface {
+		Cast() (castto.Handoff, bool)
+	})
+	if !ok {
+		return castto.Handoff{}, false
+	}
+	return c.Cast()
 }
 
 func (m marked) Marks() []videopage.Mark {

@@ -40,6 +40,7 @@ type order struct {
 	Seq     int     `json:"seq"`
 	Type    string  `json:"type"`
 	Offset  float64 `json:"offset"`
+	Mode    string  `json:"mode"`
 	Title   string  `json:"title"`
 	Artist  string  `json:"artist"`
 	Album   string  `json:"album"`
@@ -48,6 +49,39 @@ type order struct {
 	Name    string  `json:"name"`
 
 	Fields map[string]string `json:"fields"`
+
+	GroupStart *float64 `json:"groupStart"`
+	GroupEnd   float64  `json:"groupEnd"`
+}
+
+type placed struct {
+	Offset     float64  `json:"offset"`
+	GroupStart *float64 `json:"groupStart"`
+	GroupEnd   float64  `json:"groupEnd"`
+}
+
+const sequenceMode = "sequence"
+
+func (o order) timing() urlplayer.Timing {
+	t := urlplayer.Timing{
+		Offset:   seconds(o.Offset),
+		Sequence: o.Mode == sequenceMode,
+		End:      seconds(o.GroupEnd),
+	}
+	if o.GroupStart != nil {
+		start := seconds(*o.GroupStart)
+		t.Start = &start
+	}
+	return t
+}
+
+func placedFrom(t urlplayer.Timing) *placed {
+	p := &placed{Offset: t.Offset.Seconds(), GroupEnd: t.End.Seconds()}
+	if t.Start != nil {
+		start := t.Start.Seconds()
+		p.GroupStart = &start
+	}
+	return p
 }
 
 type report struct {
@@ -64,6 +98,7 @@ type report struct {
 	Data     []byte       `json:"data,omitempty"`
 	Kids     [][]byte     `json:"kids,omitempty"`
 	Frames   int64        `json:"frames,omitempty"`
+	Timing   *placed      `json:"timing,omitempty"`
 }
 
 type bridge struct {
@@ -316,8 +351,11 @@ func (b *bridge) fed(o order, payload []byte) bool {
 	case "append", "remove":
 		var ranges []urlplayer.Range
 		var err error
+		var timing *placed
 		if o.Op == "append" {
-			ranges, err = f.Append(o.Lane, payload, seconds(o.Offset))
+			var t urlplayer.Timing
+			ranges, t, err = f.Append(o.Lane, payload, o.timing())
+			timing = placedFrom(t)
 		} else {
 			ranges, err = f.Remove(o.Lane, seconds(o.Start), seconds(o.Until))
 		}
@@ -327,6 +365,7 @@ func (b *bridge) fed(o order, payload []byte) bool {
 			Seq:      o.Seq,
 			Buffered: [][2]float64{},
 			Duration: f.Length().Seconds(),
+			Timing:   timing,
 		}
 		for _, rg := range ranges {
 			r.Buffered = append(r.Buffered, [2]float64{rg.Start.Seconds(), rg.End.Seconds()})
@@ -347,6 +386,10 @@ func (b *bridge) fed(o order, payload []byte) bool {
 			r.Buffered,
 			"length",
 			r.Duration,
+			"mode",
+			o.Mode,
+			"offset",
+			o.Offset,
 		)
 		b.tell(r)
 		if boxes := f.InitData(o.Lane); len(boxes) > 0 {

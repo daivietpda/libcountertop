@@ -80,6 +80,7 @@ func (pv *Renderer) Video(w *gogui.Window, p *videoplayer.Page) gogui.View {
 			pv.options.UI.Presses.Pressable, "video-back", widgets.CornerFloating, 1,
 			func() { pv.options.Shell.Remove(p) },
 		))
+		layers = append(layers, pv.corners(look.Controls, vw, 1)...)
 		layers = append(layers, gogui.Column(gogui.ContainerCfg{
 			Float:       true,
 			FloatAnchor: gogui.FloatBottomLeft,
@@ -103,6 +104,7 @@ func (pv *Renderer) Video(w *gogui.Window, p *videoplayer.Page) gogui.View {
 			layers = append(layers, v)
 		}
 	}
+	layers = append(layers, pv.popups(w, look.Controls)...)
 
 	cfg := full
 	cfg.ID = "video"
@@ -605,6 +607,7 @@ func (pv *Renderer) videoTransport(
 	return gogui.Row(
 		gogui.ContainerCfg{
 			Sizing:  gogui.FitFit,
+			Padding: gogui.NoPadding,
 			VAlign:  gogui.VAlignMiddle,
 			Spacing: gogui.SpacingPx(reach() * scale),
 			Content: buttons,

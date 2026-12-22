@@ -46,6 +46,7 @@ type App struct {
 	series   *Page
 	film     *Page
 	program  *Page
+	channels *Page
 	pictures *covers.Covers
 
 	mu       sync.Mutex
@@ -56,6 +57,8 @@ type App struct {
 	show     xtream.Show
 	season   int
 	starting string
+	lineup   []xtream.Channel
+	revealed bool
 }
 
 func New(o Options) *App {
@@ -67,6 +70,7 @@ func New(o Options) *App {
 		series:   &Page{"series"},
 		film:     &Page{"movie"},
 		program:  &Page{"show"},
+		channels: &Page{"lineup"},
 		category: map[*Page]string{},
 		filter:   map[*Page]string{},
 	}

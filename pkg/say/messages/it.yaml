@@ -2355,6 +2355,11 @@ place:
 player:
   ad: Annuncio
   ad_clip: Annuncio {{.Clip}} di {{.Clips}}
+  cast_failed: Non avviato
+  cast_none: Nessun dispositivo trovato
+  cast: Trasmetti
+  cast_idle: Nessuna riproduzione in corso
+  cast_to: Trasmetti a
   full: Lettore completo
   live: LIVE
   lyrics: Testo

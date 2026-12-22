@@ -10,11 +10,12 @@ import (
 	_ "image/png"
 	"io"
 	"log/slog"
-	"net/http"
 	"sync"
 	"time"
 
 	"github.com/ygelfand/libcountertop/pkg/fetch"
+	"github.com/ygelfand/libcountertop/pkg/media/cast"
+	"github.com/ygelfand/libcountertop/pkg/media/castto"
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	"github.com/ygelfand/libcountertop/pkg/media/pcm"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
@@ -714,27 +715,12 @@ func (o *Output) logoFor(url string) picture {
 }
 
 func fetchImage(url, what string) picture {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return picture{}
-	}
-	resp, err := fetch.Client(15 * time.Second).Do(req)
+	body, err := fetch.Picture(context.Background(), url)
 	if err != nil {
 		slog.Debug(what, "err", err)
 		return picture{}
 	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		return picture{}
-	}
-	pic := pictureOf(body)
-	if !pic.decodes() {
-		return picture{}
-	}
-	return pic
+	return pictureOf(body)
 }
 
 func (o *Output) fetchThumb(p *playing, url string) {
@@ -886,6 +872,17 @@ func (c *card) Kind() nowplaying.Kind {
 	return nowplaying.FromCast
 }
 func (c *card) Label() string { return c.p.src.Label() }
+
+func (c *card) Cast() (castto.Handoff, bool) {
+	src, ok := c.p.src.(interface{ Cast() (cast.Media, bool) })
+	if !ok {
+		return castto.Handoff{}, false
+	}
+	m, ok := src.Cast()
+	at, _ := c.o.Position(c.p.src)
+	pic, pictured := c.p.src.(playback.Pictures)
+	return castto.Handoff{Media: m, At: at, Pictured: pictured && pic.Pictured()}, ok
+}
 func (c *card) Playback() any { return c.o }
 
 func (c *card) Play()  { c.p.src.Play() }
