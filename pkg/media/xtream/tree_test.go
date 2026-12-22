@@ -213,6 +213,21 @@ func TestStarredChannelsComeFirstThenTheRestInOrder(t *testing.T) {
 	}
 }
 
+func TestArrangingFavoritesKeepsHiddenOnesInTheirPlaces(t *testing.T) {
+	for _, c := range []struct {
+		saved, shown, want []string
+	}{
+		{[]string{"1", "2", "3"}, []string{"3", "1", "2"}, []string{"3", "1", "2"}},
+		{[]string{"1", "9", "2", "3"}, []string{"3", "2", "1"}, []string{"3", "9", "2", "1"}},
+		{[]string{"1", "2"}, []string{"2", "7", "1"}, []string{"2", "1"}},
+		{[]string{"1", "2", "3"}, []string{"2"}, []string{"1", "2", "3"}},
+	} {
+		if got := arranged(c.saved, c.shown); !slices.Equal(got, c.want) {
+			t.Errorf("saved %v shown %v: got %v, want %v", c.saved, c.shown, got, c.want)
+		}
+	}
+}
+
 func TestFavoritesKeepTheOrderTheyWereStarredIn(t *testing.T) {
 	got := FavoritesOf([]Channel{{ID: 1}, {ID: 2}, {ID: 3}}, []string{"3", "1"})
 	if len(got) != 2 || got[0].ID != 3 || got[1].ID != 1 {

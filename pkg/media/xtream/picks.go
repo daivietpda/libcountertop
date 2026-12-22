@@ -42,6 +42,31 @@ func (s *Service) SetFavorite(channel int64, on bool) error {
 	return err
 }
 
+func (s *Service) ArrangeFavorites(shown []int64) error {
+	ids := make([]string, len(shown))
+	for i, id := range shown {
+		ids[i] = strconv.FormatInt(id, 10)
+	}
+	err := s.o.Settings.Update(func(c *schema.IPTV) { c.Favorites = arranged(c.Favorites, ids) })
+	s.redraw()
+	return err
+}
+
+func arranged(saved, shown []string) []string {
+	moving := make(map[string]bool, len(shown))
+	for _, id := range shown {
+		moving[id] = slices.Contains(saved, id)
+	}
+	next := slices.DeleteFunc(slices.Clone(shown), func(id string) bool { return !moving[id] })
+	out := slices.Clone(saved)
+	for i, id := range out {
+		if moving[id] && len(next) > 0 {
+			out[i], next = next[0], next[1:]
+		}
+	}
+	return out
+}
+
 func (s *Service) Offered() ([]Channel, bool, error) {
 	all, loaded, err := s.Channels("")
 	if !loaded {

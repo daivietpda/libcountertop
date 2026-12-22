@@ -35,8 +35,8 @@ import { IPTVCategories } from "./IPTVCategories";
 import { Logo } from "./Logo";
 import { notifications } from "./notify";
 import { Overview } from "./Overview";
-import { Search, SearchButton } from "./Search";
-import { sections, tiers } from "./sections";
+import { Search, SearchButton, type Place } from "./Search";
+import { sections, tiers, type Group as SettingsGroup } from "./sections";
 import { Settings } from "./Settings";
 import { SettingsLink } from "./SettingsLink";
 import { Speakers } from "./Speakers";
@@ -208,6 +208,45 @@ export function Shell({ device, onOut }: { device: Device; onOut: () => void }) 
   const apps = appPages.filter((a) => device.pages?.includes(a.slug) || (a.slug === speakers && device.speakers));
   const app = apps.find((a) => a.slug === open)?.slug;
   const voiceMatch = apps.find((a) => a.slug === voices);
+  const iptvGroup = (g: SettingsGroup) => g.entries.some((e) => e.domain === "iptv");
+  const places = useMemo<Place[]>(() => {
+    const at = (slug: string) => all.find((s) => s.slug === slug);
+    const out: Place[] = [];
+    const add = (slug: string, ids: [string, string, string[]?][]) => {
+      const s = at(slug);
+      if (s) for (const [id, label, keywords] of ids) out.push({ id, label, where: s.title, slug, icon: s.icon, keywords });
+    };
+    if (device.wifi) add("network", [["b-wifi", "Wi-Fi networks", ["wifi", "ssid", "wireless"]]]);
+    if (device.firmware) add("system", [["b-updates", "Software update", ["firmware", "version", "upgrade"]]]);
+    if (canRestart) add("system", [["b-restart", "Restart", ["reboot"]]]);
+    const iptv = all.find((s) => s.groups.some(iptvGroup));
+    if (device.iptv && iptv)
+      add(iptv.slug, [
+        ["b-iptv-categories", "Live TV categories", ["iptv", "channels"]],
+        ["b-iptv-favorites", "IPTV favorites", ["iptv", "channels", "starred"]],
+      ]);
+    if (device.app_groups)
+      add("appsections", [
+        ["b-app-groups", "App groups", ["sections", "apps screen"]],
+        ["b-dock", "Dock", ["apps"]],
+      ]);
+    const dev = { where: "Developer", slug: developer, icon: IconCode };
+    out.push(
+      { id: "b-downloads", label: "Downloads", keywords: ["log", "diagnostics"], ...dev },
+      { id: "b-debug-logging", label: "Debug logging", keywords: ["log level"], ...dev },
+      { id: "b-settings-transfer", label: "Settings export and import", keywords: ["backup", "restore"], ...dev },
+      { id: "b-run", label: "Run an action", keywords: ["actions", "buttons"], ...dev },
+      {
+        id: "b-not-in-home-assistant",
+        label: "Not in Home Assistant yet",
+        where: "Overview",
+        slug: overview,
+        icon: IconLayoutDashboard,
+        keywords: ["entities", "missing"],
+      },
+    );
+    return out;
+  }, [all, device, canRestart]);
 
   const change = async (domain: string, name: string, value: string) => {
     try {
@@ -321,11 +360,8 @@ export function Shell({ device, onOut }: { device: Device; onOut: () => void }) 
                 />
               ) : null
             }
-            after={(g) =>
-              device.iptv && g.entries.some((e) => e.domain === "iptv") ? (
-                <IPTVCategories onSignedOut={signedOut} />
-              ) : null
-            }
+            after={(g) => (device.iptv && iptvGroup(g) ? <IPTVCategories onSignedOut={signedOut} /> : null)}
+            holds={(g) => (device.iptv && iptvGroup(g) ? ["b-iptv-categories", "b-iptv-favorites"] : [])}
             extra={
               current.slug === "network" && device.wifi ? (
                 <Wifi name={device.name} />
@@ -383,7 +419,7 @@ export function Shell({ device, onOut }: { device: Device; onOut: () => void }) 
         <Events seen={seen} paused={paused} setPaused={setPaused} clear={() => setSeen([])} />
       </Drawer>
 
-      <Search sections={all} entities={entities} states={states} apps={apps} go={go} />
+      <Search sections={all} places={places} entities={entities} states={states} apps={apps} go={go} />
     </AppShell>
   );
 }

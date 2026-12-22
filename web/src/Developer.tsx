@@ -67,14 +67,14 @@ export function Developer({ name, logging, entities, states, focus, onSignedOut 
         <Title order={3}>Developer</Title>
       </Group>
 
-      <Stack gap={6}>
+      <Stack gap={6} id="b-downloads">
         <Heading>Downloads</Heading>
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
           <Download href="/api/v1/logs" icon={IconFileText} title="Log" detail="Text" />
           <Download href="/api/v1/diagnostics" icon={IconDownload} title="Diagnostics" detail="JSON" />
         </SimpleGrid>
         {logging && level !== undefined && (
-          <Paper withBorder p="sm">
+          <Paper withBorder p="sm" id="b-debug-logging">
             <Switch
               label="Debug logging"
               checked={level === "debug"}
@@ -84,12 +84,12 @@ export function Developer({ name, logging, entities, states, focus, onSignedOut 
         )}
       </Stack>
 
-      <Stack gap={6}>
+      <Stack gap={6} id="b-settings-transfer">
         <Heading>Settings</Heading>
         <SettingsTransfer name={name} fail={fail} />
       </Stack>
 
-      <Stack gap={6}>
+      <Stack gap={6} id="b-run">
         <Heading>Run</Heading>
         <Runner actions={actions} buttons={entities.filter((d) => d.kind === "button")} fail={fail} />
       </Stack>

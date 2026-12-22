@@ -52,6 +52,7 @@ func (s *Service) Handler() http.Handler {
 	r.Get("/", s.webCategories)
 	r.Put("/flip", s.webFlip)
 	r.Get("/channels", s.webChannels)
+	r.Put("/favorites", s.webArrangeFavorites)
 	r.Put("/favorites/{id}", s.webSetFavorite)
 	return r
 }
@@ -138,6 +139,22 @@ func (s *Service) webSetFavorite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.SetFavorite(id, *body.On); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) webArrangeFavorites(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, bodyMost)).Decode(&body); err != nil ||
+		len(body.IDs) == 0 {
+		http.Error(w, "send ids", http.StatusBadRequest)
+		return
+	}
+	if err := s.ArrangeFavorites(body.IDs); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
