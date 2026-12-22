@@ -101,6 +101,17 @@ actions:
       watch: (schaue|zeige|spiele) {channel}
       watch_service: (schaue|zeige|spiele) {channel} auf iptv
     unknown: Ich habe {{.Channel}} bei IPTV nicht gefunden
+  stremio:
+    _: 'Stremio-Titel öffnen'
+    ending: 'auf stremio'
+    failed: 'Die Stremio-Addons sind nicht erreichbar'
+    noaddons: 'Füge zuerst Stremio-Addons auf diesem Gerät hinzu'
+    opening: 'Öffne {{.Title}}'
+    sentence:
+      open: '(öffne|zeige|suche) [den|die] (film|serie) {title}'
+      open_service: '(öffne|zeige|suche) {title} auf stremio'
+    unknown: 'Ich habe {{.Title}} bei Stremio nicht gefunden'
+    which: 'Nenne einen Titel'
   personal:
     _: Persönliche Anfragen
     reply:
@@ -3278,6 +3289,9 @@ voice:
       iptv:
         _: IPTV schauen
         help: Lässt Sätze von Home Assistant Assist einen IPTV-Sender einschalten
+      stremio:
+        _: 'Stremio-Titel öffnen'
+        help: 'Erlaubt Home Assistant Assist Sätze wie "öffne den Film Dune", um einen Film oder eine Serie in der Stremio-App zu öffnen'
       personal:
         _: Persönliche Anfragen
         help: Lässt Sätze von Home Assistant Assist wie „was steht in meinem Kalender“ oder „setze Milch auf meine Liste“ für die Person handeln, deren Stimme erkannt wurde

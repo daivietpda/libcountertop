@@ -101,6 +101,17 @@ actions:
       watch: (watch|put on) {channel}
       watch_service: (watch|put on) {channel} on iptv
     unknown: 我在 IPTV 上找不到 {{.Channel}}
+  stremio:
+    _: '開啟 Stremio 影片'
+    ending: 'on stremio'
+    failed: '無法連線到 Stremio 附加元件'
+    noaddons: '請先在此裝置上新增 Stremio 附加元件'
+    opening: '正在開啟 {{.Title}}'
+    sentence:
+      open: '(open|watch|find) [the] (movie|film|show|series) {title}'
+      open_service: '(open|watch|find) {title} on stremio'
+    unknown: '我在 Stremio 上找不到 {{.Title}}'
+    which: '請說出片名'
   personal:
     _: 個人請求
     reply:
@@ -3296,6 +3307,9 @@ voice:
       iptv:
         _: 觀看 IPTV
         help: 讓 Home Assistant Assist 語句播放 IPTV 頻道
+      stremio:
+        _: '開啟 Stremio 影片'
+        help: '讓 Home Assistant Assist 的語句（例如 "open the movie Dune"）在 Stremio 應用程式中開啟電影或影集'
       personal:
         _: 個人請求
         help: 讓「what's on my calendar」或「add milk to my list」等 Home Assistant Assist 語句以比對到聲音者的身分執行

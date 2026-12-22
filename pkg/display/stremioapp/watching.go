@@ -96,3 +96,17 @@ func (a *App) goOn(it stremio.Watched) {
 	a.mu.Unlock()
 	a.o.Shell.Push(a.title)
 }
+
+// spoken opens what a spoken request named, over whatever the app showed.
+func (a *App) spoken(show stremio.Show) {
+	a.o.Stremio.Open()
+	a.mu.Lock()
+	a.item, a.season, a.video = show.Item, show.Season, nil
+	a.typed, a.query = "", ""
+	a.mu.Unlock()
+	a.o.Shell.Remove(a.sources)
+	a.o.Shell.Remove(a.title)
+	a.o.Shell.Push(a.home)
+	a.o.Shell.Push(a.title)
+	a.redraw()
+}

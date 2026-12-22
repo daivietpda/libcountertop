@@ -101,6 +101,17 @@ actions:
       watch: (kijk naar|kijk) {channel}
       watch_service: (kijk naar|kijk) {channel} op iptv
     unknown: Ik kon {{.Channel}} niet vinden op IPTV
+  stremio:
+    _: 'Stremio-titel openen'
+    ending: 'op stremio'
+    failed: 'Kan de Stremio-addons niet bereiken'
+    noaddons: 'Voeg eerst Stremio-addons toe op dit apparaat'
+    opening: '{{.Title}} wordt geopend'
+    sentence:
+      open: '(open|zoek) [de] (film|serie) {title}'
+      open_service: '(open|zoek) {title} op stremio'
+    unknown: 'Ik kon {{.Title}} niet vinden op Stremio'
+    which: 'Noem een titel'
   personal:
     _: Persoonlijke verzoeken
     reply:
@@ -3278,6 +3289,9 @@ voice:
       iptv:
         _: IPTV kijken
         help: Laat zinnen in Home Assistant Assist een IPTV-zender aanzetten
+      stremio:
+        _: 'Stremio-titel openen'
+        help: 'Laat Home Assistant Assist-zinnen zoals "open de film Dune" een film of serie openen in de Stremio-app'
       personal:
         _: Persoonlijke verzoeken
         help: Laat zinnen in Home Assistant Assist zoals "wat staat er in mijn agenda" of "zet melk op mijn lijst" handelen voor de persoon wiens stem herkend is
