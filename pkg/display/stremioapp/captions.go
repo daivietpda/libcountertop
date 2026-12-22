@@ -122,9 +122,10 @@ func (a *App) captionMenu(p *stremio.Player) gogui.View {
 		}
 		views = append(views, a.chip("stremio-subtitles-off", "",
 			say.T("stremio.subtitles.off"), chosen < 0, pick(-1)))
-		for i, t := range tracks {
+		names := trackNames(tracks)
+		for i := range tracks {
 			views = append(views, a.chip("stremio-subtitles-"+strconv.Itoa(i), "",
-				strconv.Itoa(i+1)+". "+language(t), i == chosen, pick(i)))
+				names[i], i == chosen, pick(i)))
 		}
 	}
 	return gogui.Column(gogui.ContainerCfg{
@@ -147,4 +148,28 @@ func language(t stremio.Subtitle) string {
 		return "?"
 	}
 	return strings.ToUpper(t.Lang)
+}
+
+// trackNames tells tracks of one language apart: by the addon's own label where it gives one,
+// else by number within the language.
+func trackNames(tracks []stremio.Subtitle) []string {
+	count := map[string]int{}
+	for _, t := range tracks {
+		count[stremio.Language(t.Lang)]++
+	}
+	seen := map[string]int{}
+	out := make([]string, len(tracks))
+	for i, t := range tracks {
+		lang := stremio.Language(t.Lang)
+		seen[lang]++
+		name := language(t)
+		switch {
+		case t.Label != "" && !strings.EqualFold(t.Label, t.Lang):
+			name += " · " + t.Label
+		case count[lang] > 1:
+			name += " " + strconv.Itoa(seen[lang])
+		}
+		out[i] = name
+	}
+	return out
 }
