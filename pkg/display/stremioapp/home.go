@@ -44,23 +44,37 @@ func (a *App) homePage(w *gogui.Window) gogui.View {
 	return a.spinning(w, field, body)
 }
 
+const (
+	homeScroll  = "stremio-home"
+	foundScroll = "stremio-results"
+)
+
+// rowStep is about how tall a row of posters is with the gap under it.
+func rowStep() float32 {
+	side := style.Reach() * cardUnits
+	return side*tall + style.Reach()*1.8 + gogui.CurrentTheme().SpacingLarge
+}
+
 func (a *App) rows(w *gogui.Window) gogui.View {
 	rows := a.o.Stremio.Rows()
 	if len(rows) == 0 {
 		return note(say.T("stremio.norows"))
 	}
+	_, vh := w.WindowSize()
+	near := onScreen(w, homeScroll, rowStep(), float32(vh))
 	views := make([]gogui.View, 0, len(rows))
 	for i, r := range rows {
 		items, loaded, err := a.o.Stremio.Row(r)
 		if loaded && (err != nil || len(items) == 0) {
 			continue
 		}
-		views = append(views, a.row(w, "stremio-row-"+strconv.Itoa(i), title(r), items, loaded))
+		views = append(views, a.row(w, "stremio-row-"+strconv.Itoa(i), title(r), items, loaded,
+			near.has(len(views))))
 	}
 	if len(views) == 0 {
 		return note(say.T("stremio.empty"))
 	}
-	return a.scroll("stremio-home", views)
+	return a.scroll(homeScroll, views)
 }
 
 func (a *App) found(w *gogui.Window, query string) gogui.View {
@@ -71,12 +85,14 @@ func (a *App) found(w *gogui.Window, query string) gogui.View {
 	case len(hits) == 0:
 		return note(say.T("stremio.nothing"))
 	}
+	_, vh := w.WindowSize()
+	near := onScreen(w, foundScroll, rowStep(), float32(vh))
 	views := make([]gogui.View, 0, len(hits))
 	for i, h := range hits {
 		views = append(views, a.row(w, "stremio-found-"+strconv.Itoa(i), title(h.Row), h.Items,
-			true))
+			true, near.has(i)))
 	}
-	return a.scroll("stremio-results", views)
+	return a.scroll(foundScroll, views)
 }
 
 // title names a row by its catalog and what it holds, as several addons call their rows
@@ -100,7 +116,7 @@ func (a *App) row(
 	w *gogui.Window,
 	id, heading string,
 	items []stremio.Preview,
-	loaded bool,
+	loaded, shown bool,
 ) gogui.View {
 	side := style.Reach() * cardUnits
 	head := gogui.CurrentTheme().Cfg.TextStyleDef
@@ -109,9 +125,14 @@ func (a *App) row(
 	if !loaded {
 		line = widgets.Spinner(int(widgets.PageWidth(w)), int(side*tall))
 	} else {
+		vw, _ := w.WindowSize()
+		near := span{}
+		if shown {
+			near = onScreen(w, id, side+gogui.CurrentTheme().SpacingMedium, float32(vw))
+		}
 		cards := make([]gogui.View, 0, len(items))
 		for i, it := range items {
-			cards = append(cards, a.card(w, id+"-"+strconv.Itoa(i), it, side))
+			cards = append(cards, a.card(w, id+"-"+strconv.Itoa(i), it, side, near.has(i)))
 		}
 		bar := gogui.CurrentTheme().ScrollbarStyle
 		line = gogui.Row(gogui.ContainerCfg{
@@ -127,7 +148,15 @@ func (a *App) row(
 	})
 }
 
-func (a *App) card(w *gogui.Window, id string, it stremio.Preview, side float32) gogui.View {
+// card is one title. Its poster is asked for only when near is set: a card far off screen
+// shows its placeholder.
+func (a *App) card(
+	w *gogui.Window,
+	id string,
+	it stremio.Preview,
+	side float32,
+	near bool,
+) gogui.View {
 	h := side * tall
 	switch it.PosterShape {
 	case "landscape":
@@ -138,7 +167,7 @@ func (a *App) card(w *gogui.Window, id string, it stremio.Preview, side float32)
 	body := gogui.CurrentTheme().Cfg.TextStyleDef
 	quiet := widgets.Secondary()
 	lines := []gogui.View{
-		a.poster(it.Poster, glyph(it.Type), side, h),
+		a.poster(posterIf(it.Poster, near), glyph(it.Type), side, h),
 		gogui.Label(widgets.Ellipsize(w, it.Name, body, side), body),
 	}
 	if facts := joined(it.ReleaseInfo.String(), rating(it.Rating.String())); facts != "" {
@@ -202,4 +231,11 @@ func (a *App) commit() {
 	if changed {
 		a.redraw()
 	}
+}
+
+func posterIf(url string, near bool) string {
+	if near {
+		return url
+	}
+	return ""
 }
