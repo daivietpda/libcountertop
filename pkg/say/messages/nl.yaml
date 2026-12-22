@@ -2769,6 +2769,8 @@ stream:
   media: Media
   voice: Spraak
 stremio:
+  genre:
+    all: 'Alle genres'
   remaining: 'Nog {{.Left}}'
   short: 'S{{.S}} E{{.E}}'
   watching: 'Verder kijken'

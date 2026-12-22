@@ -2771,6 +2771,8 @@ stream:
   media: Media
   voice: Giọng nói
 stremio:
+  genre:
+    all: 'Mọi thể loại'
   remaining: 'Còn {{.Left}}'
   short: 'S{{.S}} E{{.E}}'
   watching: 'Xem tiếp'

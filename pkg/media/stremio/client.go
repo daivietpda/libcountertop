@@ -68,7 +68,23 @@ func (c Client) Catalog(
 	skip int,
 	search string,
 ) ([]Preview, error) {
+	return c.Page(ctx, a, cat, Page{Skip: skip, Search: search})
+}
+
+// Page is which part of a catalog to ask for: Skip counts the items already shown, and Search
+// and Genre narrow it when set.
+type Page struct {
+	Skip          int
+	Search, Genre string
+}
+
+// Page asks for one page of a catalog.
+func (c Client) Page(ctx context.Context, a Addon, cat Catalog, pg Page) ([]Preview, error) {
+	skip, search := pg.Skip, pg.Search
 	var extra []Pair
+	if pg.Genre != "" {
+		extra = append(extra, Pair{"genre", pg.Genre})
+	}
 	if search != "" {
 		extra = append(extra, Pair{"search", search})
 	}

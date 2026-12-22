@@ -67,6 +67,10 @@ type App struct {
 	season   int
 	video    *stremio.Video
 	starting string
+	// genres narrows home rows to a genre, by the row's key with no genre; genreOpen is the
+	// row whose genres are shown to pick from.
+	genres    map[string]string
+	genreOpen string
 }
 
 func New(o Options) *App {
