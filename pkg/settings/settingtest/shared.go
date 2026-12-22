@@ -326,5 +326,6 @@ var Shared = Coverage{
 		"Twitch.Name":              "the Twitch display name, shown in the Twitch settings",
 		"Stremio.Account":          "the Stremio account key, from signing in with a code on the Stremio app",
 		"Stremio.Email":            "the Stremio account's email, shown in the Stremio settings",
+		"Stremio.Watching":         "the Stremio videos stopped part-way, for the Continue watching row",
 	},
 }

@@ -2767,6 +2767,9 @@ stream:
   media: Media
   voice: Giọng nói
 stremio:
+  remaining: 'Còn {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Xem tiếp'
   account:
     _: 'Tài khoản Stremio'
     again: 'Lấy mã mới'

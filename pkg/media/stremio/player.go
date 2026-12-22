@@ -54,6 +54,9 @@ type Player struct {
 	resume map[string]time.Duration
 	// onEnd is told when an episode plays to its end, to start the next one.
 	onEnd func(m Meta, v Video, c Choice)
+	// onKeep is told each time a video's place is kept, at > 0, or forgotten, at == 0, so the
+	// places can outlast a restart. m and v are empty when a place is forgotten by key.
+	onKeep func(key string, m Meta, v *Video, at, length time.Duration)
 
 	captions captions
 }
@@ -299,14 +302,19 @@ func (p *Player) end(now *playing, natural bool) {
 	if p.resume == nil {
 		p.resume = map[string]time.Duration{}
 	}
+	kept := time.Duration(0)
 	if natural || at < resumeLeast || (length > 0 && at > length-endSlack) {
 		delete(p.resume, now.key)
 	} else if len(p.resume) < resumeMost {
 		p.resume[now.key] = at
+		kept = at
 	}
-	onEnd := p.onEnd
+	onEnd, onKeep := p.onEnd, p.onKeep
 	p.mu.Unlock()
 	now.cancel()
+	if onKeep != nil {
+		onKeep(now.key, now.meta, now.video, kept, length)
+	}
 	p.changed()
 	if natural && now.video != nil && onEnd != nil {
 		safe.Go("stremio next episode", func() { onEnd(now.meta, *now.video, now.choice) })
@@ -317,7 +325,26 @@ func (p *Player) end(now *playing, natural bool) {
 func (p *Player) Forget(key string) {
 	p.mu.Lock()
 	delete(p.resume, key)
+	onKeep := p.onKeep
 	p.mu.Unlock()
+	if onKeep != nil {
+		onKeep(key, Meta{}, nil, 0, 0)
+	}
+}
+
+// restore takes the places kept before a restart.
+func (p *Player) restore(places map[string]time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.resume == nil {
+		p.resume = map[string]time.Duration{}
+	}
+	for k, at := range places {
+		if len(p.resume) >= resumeMost {
+			break
+		}
+		p.resume[k] = at
+	}
 }
 
 // Resume says where a video was stopped part-way, zero when it starts from the top.

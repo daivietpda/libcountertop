@@ -62,7 +62,10 @@ func (a *App) rows(w *gogui.Window) gogui.View {
 	}
 	_, vh := w.WindowSize()
 	near := onScreen(w, homeScroll, rowStep(), float32(vh))
-	views := make([]gogui.View, 0, len(rows))
+	views := make([]gogui.View, 0, len(rows)+1)
+	if row := a.goOnRow(w, near.has(0)); row != nil {
+		views = append(views, row)
+	}
 	for i, r := range rows {
 		items, loaded, err := a.o.Stremio.Row(r)
 		if loaded && (err != nil || len(items) == 0) {

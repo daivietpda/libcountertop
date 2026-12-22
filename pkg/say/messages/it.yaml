@@ -2767,6 +2767,9 @@ stream:
   media: Media
   voice: Voce
 stremio:
+  remaining: 'Mancano {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Continua a guardare'
   account:
     _: 'Account Stremio'
     again: 'Nuovo codice'

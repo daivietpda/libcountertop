@@ -2765,6 +2765,9 @@ stream:
   media: Media
   voice: Spraak
 stremio:
+  remaining: 'Nog {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Verder kijken'
   account:
     _: 'Stremio-account'
     again: 'Nieuwe code'
