@@ -210,6 +210,7 @@ var Shared = Coverage{
 		"IPTV.Username":             "iptv.username",
 		"IPTV.Password":             "iptv.password",
 		"IPTV.UserAgent":            "iptv.user_agent",
+		"Stremio.Addons":            "stremio.addons",
 		"Twitch.Chat":               "twitch.chat",
 		"Twitch.AdBlock":            "twitch.adblock",
 		"Twitch.Points":             "twitch.points",

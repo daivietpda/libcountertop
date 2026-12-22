@@ -60,6 +60,7 @@ func TestSharedFlattensIntoTheEmbeddingStruct(t *testing.T) {
 		"rtsp",
 		"screen",
 		"sendspin",
+		"stremio",
 		"thermostat",
 		"time",
 		"todo",
