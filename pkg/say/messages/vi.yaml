@@ -2781,6 +2781,9 @@ stremio:
     movie: Phim lẻ
     series: Phim bộ
     tv: TV
+  lang:
+    eng: Tiếng Anh
+    vie: Tiếng Việt
   left: 'Còn {{.N}} stream bị bỏ qua vì máy này không phát được (4K, HDR, DTS hoặc torrent)'
   loading: Đang đọc các addon…
   noaddons: Hãy thêm addon Stremio trong Cài đặt
@@ -2806,6 +2809,11 @@ stremio:
     ready: Sẵn sàng
     unreachable: Không kết nối được addon
   streams: Stream
+  subtitles:
+    _: Phụ đề
+    none: Không có phụ đề
+    off: Tắt
+    reading: Đang tải phụ đề…
   unreachable: Không kết nối được các addon
   unread: 'Không đọc được {{.Names}} nên không có stream từ đó'
 style:

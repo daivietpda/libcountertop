@@ -2794,6 +2794,9 @@ stremio:
     movie: 電影
     series: 影集
     tv: 電視
+  lang:
+    eng: 英文
+    vie: 越南文
   left: '另有 {{.N}} 個串流因這台顯示器無法播放而略過（4K、HDR、DTS 或種子）'
   loading: 正在讀取您的附加元件…
   noaddons: 請在設定中新增 Stremio 附加元件
@@ -2819,6 +2822,11 @@ stremio:
     ready: 就緒
     unreachable: 無法連線至附加元件
   streams: 串流
+  subtitles:
+    _: 字幕
+    none: 沒有字幕
+    off: 關閉
+    reading: 正在載入字幕…
   unreachable: 無法連線至您的附加元件
   unread: '無法讀取 {{.Names}}，因此沒有來自它的串流'
 style:

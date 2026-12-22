@@ -40,6 +40,8 @@ type Player struct {
 	mu      sync.Mutex
 	player  *urlplayer.Player
 	playing *playing
+
+	captions captions
 }
 
 type playing struct {
@@ -158,6 +160,7 @@ func (p *Player) load(key string, media cast.Media) error {
 	now := &playing{key: key, cancel: cancel}
 	p.playing = now
 	p.mu.Unlock()
+	p.fresh(key)
 	if before != nil {
 		before.cancel()
 	}
@@ -169,6 +172,7 @@ func (p *Player) load(key string, media cast.Media) error {
 		return err
 	}
 	safe.Go("stremio follow", func() { p.follow(ctx, player, now) })
+	safe.Go("stremio subtitle lines", func() { p.watchLines(ctx) })
 	p.changed()
 	return nil
 }

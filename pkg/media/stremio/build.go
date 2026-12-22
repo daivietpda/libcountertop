@@ -24,13 +24,14 @@ func Build(
 	}
 	limits := Limits{Tallest: Standard(tallest), TenBit: true}
 	s := New(Options{
-		Settings: settings,
-		Device:   p.Screen,
-		HTTP:     fetch.Client(callTime),
-		Player:   player,
-		Fallback: schema.Cinemeta,
-		Limits:   func() Limits { return limits },
-		Redraw:   p.Redraw,
+		Settings:  settings,
+		Device:    p.Screen,
+		HTTP:      fetch.Client(callTime),
+		Player:    player,
+		Fallback:  schema.Cinemeta,
+		Subtitles: schema.OpenSubtitles,
+		Limits:    func() Limits { return limits },
+		Redraw:    p.Redraw,
 	})
 	p.Settings.Add(s.Settings())
 	return s

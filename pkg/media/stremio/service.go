@@ -44,6 +44,9 @@ type Options struct {
 	// Fallback is read first, for catalogs and metadata, when none of the addons gives movie or
 	// series catalogs, so a list of only stream addons still has films to browse. Empty reads none.
 	Fallback string
+	// Subtitles is a subtitles addon asked when none of the addons serves subtitles. Empty asks
+	// none.
+	Subtitles string
 	// Limits is what the display can play; streams past it are left out.
 	Limits func() Limits
 	Redraw func()
@@ -98,6 +101,7 @@ type Service struct {
 	searches   map[string]*shelf[Hit]
 	metas      map[string]*shelf[Meta]
 	streams    map[string]*shelf[Picked]
+	subsAddon  *Addon
 }
 
 func New(o Options) *Service {
@@ -408,7 +412,78 @@ func (s *Service) Forget(kind, id string) {
 
 // Play plays a chosen stream of an item's video; v is nil for a film.
 func (s *Service) Play(c Choice, m Meta, v *Video) error {
-	return s.player.Play(c, m, v)
+	if err := s.player.Play(c, m, v); err != nil {
+		return err
+	}
+	safe.Go("stremio subtitles", func() { s.subtitles(c, m, v) })
+	return nil
+}
+
+// subtitles asks the addons that serve subtitles, or the subtitles addon when none does, for the
+// video just started, and offers what they have beside the stream's own.
+func (s *Service) subtitles(c Choice, m Meta, v *Video) {
+	key := Key(m, v)
+	kind := m.Type
+	if kind == "" {
+		kind = "movie"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), subtitleTime)
+	defer cancel()
+	var from []Addon
+	for _, a := range s.Addons() {
+		if a.Serves(ResourceSubtitles, kind, key) {
+			from = append(from, a)
+		}
+	}
+	if len(from) == 0 && s.o.Subtitles != "" {
+		if a, err := s.subtitleAddon(ctx); err == nil {
+			from = append(from, a)
+		} else {
+			slog.Warn("stremio subtitles addon", "addon", Hide(s.o.Subtitles), "err", err)
+		}
+	}
+	found := make([][]Subtitle, len(from))
+	var wg sync.WaitGroup
+	for i, a := range from {
+		wg.Go(func() {
+			subs, err := s.client.Subtitles(
+				ctx,
+				a,
+				kind,
+				key,
+				c.Size,
+				c.Stream.BehaviorHints.Filename,
+			)
+			if err != nil {
+				slog.Warn("stremio subtitles", "addon", a.Name(), "err", err)
+			}
+			found[i] = subs
+		})
+	}
+	wg.Wait()
+	all := append([]Subtitle(nil), c.Stream.Subtitles...)
+	for _, f := range found {
+		all = append(all, f...)
+	}
+	s.player.offer(key, Tracks(all))
+}
+
+// subtitleAddon reads the subtitles addon's manifest once.
+func (s *Service) subtitleAddon(ctx context.Context) (Addon, error) {
+	s.mu.Lock()
+	a := s.subsAddon
+	s.mu.Unlock()
+	if a != nil {
+		return *a, nil
+	}
+	got, err := s.client.Manifest(ctx, s.o.Subtitles)
+	if err != nil {
+		return Addon{}, err
+	}
+	s.mu.Lock()
+	s.subsAddon = &got
+	s.mu.Unlock()
+	return got, nil
 }
 
 // Fetch reads a poster or background.

@@ -54,6 +54,8 @@ type App struct {
 	season   int
 	video    *stremio.Video
 	starting string
+	// captionsOpen shows the subtitle tracks to pick from over the video.
+	captionsOpen bool
 }
 
 func New(o Options) *App {
