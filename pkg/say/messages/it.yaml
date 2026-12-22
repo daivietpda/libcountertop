@@ -2779,9 +2779,7 @@ style:
   terminal: Terminale
   title: Stile
 subtitles:
-  lang:
-    eng: Inglese
-    vie: Vietnamita
+  closed: Sottotitoli (CC)
   none: Nessun sottotitolo
   off: Disattivati
   reading: Caricamento sottotitoli…

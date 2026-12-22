@@ -12,56 +12,58 @@ import (
 
 const (
 	readWait = 15 * time.Second
-	// LineEvery is how often Watch looks for a new line.
-	LineEvery = 150 * time.Millisecond
+	liveKept = 64
 )
 
-// Captions is the subtitle state of one player: the tracks offered for the video playing, the
-// one shown, and its cues. A video is named by a key the player picks; calls for any other key
-// are ignored, so a late answer for an old video changes nothing.
+type Playing struct {
+	Captions *Captions
+	Key      string
+	At       time.Duration
+}
+
 type Captions struct {
-	// Read fetches a track's cues. Without it tracks are read with Read and the default client.
-	Read func(ctx context.Context, t Track) ([]Cue, error)
-	// Changed is called when what a picker or the line on screen shows may have changed.
+	Read    func(ctx context.Context, t Track) ([]Cue, error)
 	Changed func()
-	// Wanted are the languages shown without being asked for, as Language gives them.
-	Wanted []string
+	Wanted  []string
 
 	mu     sync.Mutex
 	key    string
 	tracks []Track
 	chosen int
 	cues   []Cue
+	live   []Cue
 	busy   bool
 	failed bool
 	turn   int
-	// off remembers that the viewer turned subtitles off, so the next video starts without them.
-	off bool
+	off    bool
 }
 
-// Start clears the subtitles when another video starts. Starting the same key again, as when a
-// player moves to another stream of one video, keeps them.
 func (c *Captions) Start(key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.key == key {
 		return
 	}
-	c.key, c.tracks, c.chosen, c.cues, c.busy, c.failed = key, nil, -1, nil, false, false
+	c.key, c.tracks, c.chosen, c.cues, c.live, c.busy, c.failed = key, nil, -1, nil, nil, false, false
 	c.turn++
 }
 
-// Offer gives the tracks found for a video. The first is shown when it is in a wanted language
-// and the viewer has not turned subtitles off.
 func (c *Captions) Offer(key string, tracks []Track) {
 	c.mu.Lock()
 	if c.key != key {
 		c.mu.Unlock()
 		return
 	}
+	inVideo := slices.IndexFunc(c.tracks, Track.InVideo)
 	c.tracks = slices.Clone(tracks)
-	auto := c.chosen < 0 && !c.off && len(tracks) > 0 &&
-		slices.Contains(c.Wanted, Language(tracks[0].Lang))
+	if inVideo >= 0 && !slices.ContainsFunc(c.tracks, Track.InVideo) {
+		c.tracks = append(c.tracks, Track{})
+	}
+	auto := c.chosen < 0 && !c.off && len(tracks) > 0 && !tracks[0].InVideo() &&
+		slices.ContainsFunc(
+			c.Wanted,
+			func(w string) bool { return Language(w) == Language(tracks[0].Lang) },
+		)
 	c.mu.Unlock()
 	if auto {
 		c.choose(key, 0, false)
@@ -70,7 +72,32 @@ func (c *Captions) Offer(key string, tracks []Track) {
 	c.changed()
 }
 
-// Choose shows track i of the video, or none when i is -1, as the viewer asked.
+func (c *Captions) Heard(key string, cue Cue) {
+	c.mu.Lock()
+	if c.key != key {
+		c.mu.Unlock()
+		return
+	}
+	offered := slices.ContainsFunc(c.tracks, Track.InVideo)
+	if !offered {
+		c.tracks = append(c.tracks, Track{})
+	}
+	if i := slices.IndexFunc(c.live, func(l Cue) bool { return l.Start == cue.Start }); i >= 0 {
+		c.live[i] = cue
+	} else {
+		c.live = append(c.live, cue)
+		sortCues(c.live)
+	}
+	if len(c.live) > liveKept {
+		c.live = slices.Delete(c.live, 0, len(c.live)-liveKept)
+	}
+	shown := c.chosen >= 0 && c.tracks[c.chosen].InVideo()
+	c.mu.Unlock()
+	if !offered || shown {
+		c.changed()
+	}
+}
+
 func (c *Captions) Choose(key string, i int) { c.choose(key, i, true) }
 
 func (c *Captions) choose(key string, i int, asked bool) {
@@ -85,7 +112,7 @@ func (c *Captions) choose(key string, i int, asked bool) {
 	c.turn++
 	turn := c.turn
 	c.chosen, c.cues, c.failed = i, nil, false
-	c.busy = i >= 0
+	c.busy = i >= 0 && !c.tracks[i].InVideo()
 	var track Track
 	if i >= 0 {
 		track = c.tracks[i]
@@ -93,7 +120,7 @@ func (c *Captions) choose(key string, i int, asked bool) {
 	read := c.Read
 	c.mu.Unlock()
 	c.changed()
-	if i < 0 {
+	if i < 0 || track.InVideo() {
 		return
 	}
 	if read == nil {
@@ -115,8 +142,6 @@ func (c *Captions) choose(key string, i int, asked bool) {
 	})
 }
 
-// State gives the tracks offered for a video, the one shown (-1 for none), and whether the
-// chosen track is still being read.
 func (c *Captions) State(key string) (tracks []Track, chosen int, busy bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -126,23 +151,28 @@ func (c *Captions) State(key string) (tracks []Track, chosen int, busy bool) {
 	return slices.Clone(c.tracks), c.chosen, c.busy
 }
 
-// Failed says whether the chosen track of a video could not be read.
 func (c *Captions) Failed(key string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.key == key && c.failed
 }
 
-// Line is the text on screen at a moment of a video, empty when none shows.
-func (c *Captions) Line(key string, at time.Duration) string {
+func (c *Captions) Line(
+	key string,
+	at time.Duration,
+) (text string, until time.Duration, changes bool) {
 	c.mu.Lock()
-	if c.key != key || len(c.cues) == 0 {
+	if c.key != key || c.chosen < 0 {
 		c.mu.Unlock()
-		return ""
+		return "", 0, false
 	}
 	cues := c.cues
+	if c.tracks[c.chosen].InVideo() {
+		cues = slices.Clone(c.live)
+	}
 	c.mu.Unlock()
-	return Showing(cues, at)
+	next, changes := nextChange(cues, at)
+	return Showing(cues, at), next - at, changes
 }
 
 func (c *Captions) changed() {
@@ -151,23 +181,5 @@ func (c *Captions) changed() {
 	c.mu.Unlock()
 	if f != nil {
 		f()
-	}
-}
-
-// Watch calls changed whenever line gives other text, looking every LineEvery until ctx ends.
-func Watch(ctx context.Context, line func() string, changed func()) {
-	t := time.NewTicker(LineEvery)
-	defer t.Stop()
-	var last string
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-		if l := line(); l != last {
-			last = l
-			changed()
-		}
 	}
 }

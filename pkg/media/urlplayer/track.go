@@ -16,6 +16,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/cast"
 	"github.com/ygelfand/libcountertop/pkg/media/cenc"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
+	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 )
 
@@ -465,6 +466,10 @@ func (t *track) Cast() (cast.Media, bool) {
 		m.Metadata = md
 	}
 	return m, err == nil && (u.Scheme == "http" || u.Scheme == "https")
+}
+
+func (t *track) Captions() (*subtitles.Captions, string) {
+	return &t.player.captions, t.media.URL()
 }
 
 func (t *track) Marks() []playback.Mark { return t.player.marked() }

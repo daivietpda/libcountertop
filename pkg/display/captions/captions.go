@@ -1,13 +1,13 @@
-// Package captions draws subtitles over a video and the chips that pick them, for any app whose
-// player keeps a subtitles.Captions.
 package captions
 
 import (
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	gogui "github.com/go-gui-org/go-gui/gui"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 
 	"github.com/ygelfand/libcountertop/pkg/display/style"
 	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
@@ -17,7 +17,6 @@ import (
 const (
 	lineScale = 1.15
 	lineShare = 0.85
-	lineWrap  = 56
 	scrimA    = 160
 	lineLift  = 0.6
 	shownLift = 0.32
@@ -28,8 +27,6 @@ var (
 	scrim = gogui.Color{A: scrimA}
 )
 
-// Layer spreads views over a video vw by vh, for a player view's video layer. It is nil when
-// there is nothing to show.
 func Layer(vw, vh int, views ...gogui.View) gogui.View {
 	var shown []gogui.View
 	for _, v := range views {
@@ -49,9 +46,7 @@ func Layer(vw, vh int, views ...gogui.View) gogui.View {
 	})
 }
 
-// Line draws subtitle text near the foot of a video vw by vh, each line on its own dark band.
-// While the controls show it sits higher, clear of them. It is nil for no text.
-func Line(text string, vw, vh int, shown bool) gogui.View {
+func Line(w *gogui.Window, text string, vw, vh int, shown bool) gogui.View {
 	if text == "" {
 		return nil
 	}
@@ -61,12 +56,12 @@ func Line(text string, vw, vh int, shown bool) gogui.View {
 	st.Align = gogui.TextAlignCenter
 	reach := style.Reach()
 	pad := gogui.NewPadding(reach*0.06, reach*0.22, reach*0.06, reach*0.22)
-	width := float32(vw) * lineShare
+	widest := float32(vw)*lineShare - pad.Left - pad.Right
 	var rows []gogui.View
 	for _, l := range strings.Split(text, "\n") {
 		cfg := gogui.ContainerCfg{Color: scrim, Padding: pad, Sizing: gogui.FitFit}
-		if utf8.RuneCountInString(l) > lineWrap {
-			cfg.Width, cfg.Sizing = width, gogui.FixedFit
+		if w.TextWidth(l, st) > widest {
+			cfg.Width, cfg.Sizing = widest+pad.Left+pad.Right, gogui.FixedFit
 			cfg.Content = []gogui.View{
 				gogui.Text(gogui.TextCfg{Text: l, TextStyle: st, Mode: gogui.TextModeWrap}),
 			}
@@ -86,37 +81,41 @@ func Line(text string, vw, vh int, shown bool) gogui.View {
 	})
 }
 
-// Chip draws one pressable chip; apps pass their own, so the picker looks like the rest of them.
-// id is unique for the chip, icon is an icon name or empty, on marks the chip chosen.
 type Chip func(id, icon, label string, on bool, do func()) gogui.View
 
-// Picker is the chip naming the subtitles shown over a video, and, while open, a chip for each
-// track and one to turn them off. It sits at the top right, offset left by inset. Pressing the
-// first chip calls toggle; picking a track calls pick with its number, or -1 for none.
 func Picker(chip Chip, c *subtitles.Captions, key string, open bool, inset float32,
 	toggle func(), pick func(i int),
 ) gogui.View {
 	tracks, chosen, busy := c.State(key)
 	label := say.T("subtitles.off")
+	names := subtitles.Names(tracks, Language)
 	switch {
 	case busy:
 		label = say.T("subtitles.reading")
 	case chosen >= 0 && chosen < len(tracks):
-		label = Language(tracks[chosen].Lang)
+		label = names[chosen]
 	case len(tracks) == 0:
 		label = say.T("subtitles.none")
 	}
 	views := []gogui.View{
-		chip("subtitles", "mdi:subtitles-outline", say.T("subtitles.title")+": "+label, chosen >= 0,
-			toggle),
+		chip(
+			"subtitles",
+			"mdi:subtitles-outline",
+			say.T("subtitles.title")+": "+label,
+			chosen >= 0,
+			toggle,
+		),
 	}
 	if open && len(tracks) > 0 {
-		views = append(views, chip("subtitles-off", "", say.T("subtitles.off"), chosen < 0,
-			func() { pick(-1) }))
-		names := subtitles.Names(tracks, Language)
+		views = append(
+			views,
+			chip("subtitles-off", "", say.T("subtitles.off"), chosen < 0, func() { pick(-1) }),
+		)
 		for i := range tracks {
-			views = append(views, chip("subtitles-"+strconv.Itoa(i), "", names[i], i == chosen,
-				func() { pick(i) }))
+			views = append(
+				views,
+				chip("subtitles-"+strconv.Itoa(i), "", names[i], i == chosen, func() { pick(i) }),
+			)
 		}
 	}
 	return gogui.Column(gogui.ContainerCfg{
@@ -127,14 +126,19 @@ func Picker(chip Chip, c *subtitles.Captions, key string, open bool, inset float
 	})
 }
 
-// Language names a language code in the language of the screen, falling back to the code.
 func Language(code string) string {
-	lang := subtitles.Language(code)
-	if lang == "" {
-		return "?"
+	if code == "" {
+		return say.T("subtitles.closed")
 	}
-	if id := "subtitles.lang." + lang; !say.Missing(id) {
-		return say.T(id)
+	base := subtitles.Language(code)
+	tag, err := language.Parse(base)
+	if err != nil {
+		return strings.ToUpper(code)
 	}
-	return strings.ToUpper(lang)
+	panel := language.Make(say.Chosen())
+	name := display.Languages(panel).Name(tag)
+	if name == "" {
+		return strings.ToUpper(base)
+	}
+	return cases.Title(panel).String(name)
 }

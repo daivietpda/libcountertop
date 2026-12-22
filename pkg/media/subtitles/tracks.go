@@ -7,16 +7,14 @@ import (
 	"strings"
 )
 
-// Track is one subtitle file offered for a video.
 type Track struct {
 	URL   string
 	Lang  string
 	Label string
 }
 
-// Sort puts the tracks found for a video in the order to offer them: the wanted languages first,
-// in order, one entry per file, at most most of them (all when most is 0). Languages are put in
-// the form Language gives.
+func (t Track) InVideo() bool { return t.URL == "" }
+
 func Sort(found []Track, wanted []string, most int) []Track {
 	seen := map[string]bool{}
 	var out []Track
@@ -29,7 +27,10 @@ func Sort(found []Track, wanted []string, most int) []Track {
 		out = append(out, t)
 	}
 	rank := func(t Track) int {
-		if i := slices.Index(wanted, t.Lang); i >= 0 {
+		if i := slices.IndexFunc(
+			wanted,
+			func(w string) bool { return Language(w) == t.Lang },
+		); i >= 0 {
 			return i
 		}
 		return len(wanted)
@@ -41,8 +42,6 @@ func Sort(found []Track, wanted []string, most int) []Track {
 	return out
 }
 
-// Names tells tracks apart for a picker: by the source's own label where it gives one, else by
-// number within the language. language names a language code.
 func Names(tracks []Track, language func(code string) string) []string {
 	count := map[string]int{}
 	for _, t := range tracks {
@@ -55,6 +54,8 @@ func Names(tracks []Track, language func(code string) string) []string {
 		seen[lang]++
 		name := language(t.Lang)
 		switch {
+		case name == "":
+			name = t.Label
 		case t.Label != "" && !strings.EqualFold(t.Label, t.Lang):
 			name += " · " + t.Label
 		case count[lang] > 1:
@@ -63,4 +64,8 @@ func Names(tracks []Track, language func(code string) string) []string {
 		out[i] = name
 	}
 	return out
+}
+
+func sortCues(cues []Cue) {
+	sort.SliceStable(cues, func(i, j int) bool { return cues[i].Start < cues[j].Start })
 }

@@ -2792,9 +2792,7 @@ style:
   terminal: Terminal
   title: Style
 subtitles:
-  lang:
-    eng: English
-    vie: Vietnamese
+  closed: Closed captions
   none: No subtitles
   off: Off
   reading: Loading subtitles…

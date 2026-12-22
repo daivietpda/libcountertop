@@ -17,6 +17,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/cenc"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
 	"github.com/ygelfand/libcountertop/pkg/media/playout"
+	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 	video "github.com/ygelfand/libcountertop/pkg/media/videostream"
 )
 
@@ -342,6 +343,16 @@ type marked struct{ playout.Controls }
 func (m marked) Wakes() bool {
 	w, ok := m.Controls.(interface{ Wakes() bool })
 	return ok && w.Wakes()
+}
+
+func (m marked) Captions() (subtitles.Playing, bool) {
+	c, ok := m.Controls.(interface {
+		Captions() (subtitles.Playing, bool)
+	})
+	if !ok {
+		return subtitles.Playing{}, false
+	}
+	return c.Captions()
 }
 
 func (m marked) Cast() (castto.Handoff, bool) {

@@ -2779,9 +2779,7 @@ style:
   terminal: Terminal
   title: Kiểu
 subtitles:
-  lang:
-    eng: Tiếng Anh
-    vie: Tiếng Việt
+  closed: Phụ đề (CC)
   none: Không có phụ đề
   off: Tắt
   reading: Đang tải phụ đề…

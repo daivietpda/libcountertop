@@ -16,6 +16,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/cast"
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
+	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 )
 
@@ -55,6 +56,8 @@ type Player struct {
 	status   *followed
 	live     *window
 	program  *programmed
+
+	captions subtitles.Captions
 }
 
 type Status struct {
@@ -100,7 +103,16 @@ func New(o Options) *Player {
 	if o.HTTP == nil {
 		o.HTTP = fetch.Client(0)
 	}
-	return &Player{o: o}
+	p := &Player{o: o}
+	p.captions.Changed = func() {
+		p.mu.Lock()
+		shown := p.shown
+		p.mu.Unlock()
+		if shown != nil && p.o.Output != nil {
+			p.o.Output.Changed(shown)
+		}
+	}
+	return p
 }
 
 func (p *Player) Load(m cast.Media, at time.Duration, play bool) error {

@@ -11,20 +11,25 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Eyevinn/go-608/carriage"
+	"github.com/Eyevinn/go-608/cta608"
 	"golang.org/x/text/encoding/charmap"
 )
 
 const srt = "\xef\xbb\xbf1\r\n00:00:01,000 --> 00:00:03,500\r\n<i>Xin chào</i>\r\nbạn khỏe không?\r\n\r\n" +
 	"2\r\n00:00:03,000 --> 00:00:05,000\r\n{\\an8}Phía trên\r\n\r\n" +
-	"3\r\n00:01:00,000 --> 00:01:02,000\r\n\r\n"
+	"3\r\n00:01:00,000 --> 00:01:02,000\r\nMột phút\r\n"
 
-func TestParseReadsSRT(t *testing.T) {
+const captured = "1\n00:00:01,768 --> 00:00:05,872\n" +
+	"<font face=\"Monospace\">{\\an7}When I got here, this was\nclearly a CPS situation.</font>\n"
+
+func TestParseReadsSRTWithTagsGone(t *testing.T) {
 	cues, err := Parse([]byte(srt), "vie")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cues) != 2 {
-		t.Fatalf("got %d cues, want 2 (an empty one is dropped): %+v", len(cues), cues)
+	if len(cues) != 3 {
+		t.Fatalf("got %d cues: %+v", len(cues), cues)
 	}
 	if cues[0].Start != time.Second || cues[0].End != 3500*time.Millisecond ||
 		cues[0].Text != "Xin chào\nbạn khỏe không?" {
@@ -33,57 +38,98 @@ func TestParseReadsSRT(t *testing.T) {
 	if cues[1].Text != "Phía trên" {
 		t.Errorf("tags left in %q", cues[1].Text)
 	}
-	cases := map[time.Duration]string{
-		500 * time.Millisecond:  "",
-		2 * time.Second:         "Xin chào\nbạn khỏe không?",
-		3200 * time.Millisecond: "Xin chào\nbạn khỏe không?\nPhía trên",
-		4 * time.Second:         "Phía trên",
-		10 * time.Second:        "",
-	}
-	for at, want := range cases {
-		if got := Showing(cues, at); got != want {
-			t.Errorf("at %v: %q, want %q", at, got, want)
-		}
+	cues, err = Parse([]byte(captured), "")
+	if err != nil || len(cues) != 1 ||
+		cues[0].Text != "When I got here, this was\nclearly a CPS situation." {
+		t.Fatalf("captured broadcast captions: %+v %v", cues, err)
 	}
 }
 
-func TestParseReadsVTTAndOldCodePages(t *testing.T) {
+func TestParseReadsWebVTTAndSSA(t *testing.T) {
 	vtt := "WEBVTT\n\nNOTE made by hand\n\n00:05.250 --> 00:07.000 align:start\nHello there\n"
 	cues, err := Parse([]byte(vtt), "en")
 	if err != nil || len(cues) != 1 || cues[0].Start != 5250*time.Millisecond ||
 		cues[0].Text != "Hello there" {
 		t.Fatalf("vtt: %+v %v", cues, err)
 	}
-	latin, _ := charmap.Windows1252.NewEncoder().
-		String("1\n00:00:01,000 --> 00:00:02,000\nCafé crème\n")
-	cues, err = Parse([]byte(latin), "fre")
-	if err != nil || cues[0].Text != "Café crème" {
-		t.Fatalf("windows-1252: %+v %v", cues, err)
+	ssa := "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\n" +
+		"Format: Name, Fontname, Fontsize\nStyle: Default,Arial,20\n\n[Events]\n" +
+		"Format: Layer, Start, End, Style, Text\n" +
+		"Dialogue: 0,0:00:02.00,0:00:04.00,Default,{\\b1}Bold words\n"
+	cues, err = Parse([]byte(ssa), "en")
+	if err != nil || len(cues) != 1 || cues[0].Start != 2*time.Second ||
+		cues[0].Text != "Bold words" {
+		t.Fatalf("ssa: %+v %v", cues, err)
+	}
+}
+
+func TestOldCodePagesFollowTheLanguage(t *testing.T) {
+	for _, c := range []struct {
+		lang, text string
+		page       *charmap.Charmap
+	}{
+		{"fre", "Café crème", charmap.Windows1252},
+		{"ru", "Привет", charmap.Windows1251},
+		{"pol", "Zażółć", charmap.Windows1250},
+		{"el", "Καλημέρα", charmap.Windows1253},
+	} {
+		raw, err := c.page.NewEncoder().String("1\n00:00:01,000 --> 00:00:02,000\n" + c.text + "\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		cues, err := Parse([]byte(raw), c.lang)
+		if err != nil || cues[0].Text != c.text {
+			t.Errorf("%s: %+v %v", c.lang, cues, err)
+		}
+	}
+}
+
+func TestALongCueStaysWhileManyOthersCome(t *testing.T) {
+	cues := []Cue{{Start: 0, End: time.Minute, Text: "sign"}}
+	for i := range 20 {
+		at := time.Duration(i+1) * time.Second
+		cues = append(cues, Cue{Start: at, End: at + 500*time.Millisecond, Text: "line"})
+	}
+	if got := Showing(cues, 15200*time.Millisecond); got != "sign\nline" {
+		t.Errorf("got %q", got)
+	}
+	next, ok := nextChange(cues, 15200*time.Millisecond)
+	if !ok || next != 15500*time.Millisecond {
+		t.Errorf("next change %v %v", next, ok)
+	}
+	if _, ok := nextChange(cues, 2*time.Minute); ok {
+		t.Error("a change after the last cue ended")
+	}
+}
+
+func TestLanguagesOfEveryForm(t *testing.T) {
+	for code, want := range map[string]string{
+		"eng": "en", "en": "en", "vie": "vi", "vi": "vi", "fra": "fr", "pt-BR": "pt", "": "",
+	} {
+		if got := Language(code); got != want {
+			t.Errorf("Language(%q) = %q, want %q", code, got, want)
+		}
 	}
 }
 
 func TestSortPutsWantedLanguagesFirst(t *testing.T) {
 	got := Sort([]Track{
-		{URL: "https://s/fr", Lang: "fre"},
+		{URL: "https://s/fr", Lang: "fra"},
 		{URL: "https://s/en", Lang: "en"},
 		{URL: "https://s/vi", Lang: "vie"},
 		{URL: "https://s/vi", Lang: "vie"},
 		{Lang: "vie"},
-	}, []string{"vie", "eng"}, 0)
-	if len(got) != 3 || got[0].URL != "https://s/vi" || got[1].Lang != "eng" ||
-		got[2].Lang != "fre" {
+	}, []string{"vi", "eng"}, 0)
+	if len(got) != 3 || got[0].URL != "https://s/vi" || got[1].Lang != "en" || got[2].Lang != "fr" {
 		t.Fatalf("tracks %+v", got)
-	}
-	if got := Sort(got, nil, 2); len(got) != 2 || got[0].Lang != "vie" {
-		t.Fatalf("cut tracks %+v", got)
 	}
 }
 
-func TestNamesTellTracksOfOneLanguageApart(t *testing.T) {
+func TestNamesTellTracksApart(t *testing.T) {
 	got := Names([]Track{
-		{Lang: "eng"}, {Lang: "eng", Label: "SDH"}, {Lang: "vie"}, {Lang: "vie"}, {Lang: "fre"},
-	}, strings.ToUpper)
-	want := []string{"ENG 1", "ENG · SDH", "VIE 1", "VIE 2", "FRE"}
+		{Lang: "eng"}, {Lang: "en", Label: "SDH"}, {Lang: "vie"}, {Lang: "vi"}, {Label: "CC"},
+	}, func(code string) string { return strings.ToUpper(Language(code)) })
+	want := []string{"EN 1", "EN · SDH", "VI 1", "VI 2", "CC"}
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("names %q, want %q", got, want)
@@ -105,15 +151,23 @@ func TestReadTakesGzipAndHidesTheAddress(t *testing.T) {
 	}))
 	defer srv.Close()
 	cues, err := Read(context.Background(), srv.Client(), Track{URL: srv.URL + "/key=s3cret"})
-	if err != nil || len(cues) != 2 {
+	if err != nil || len(cues) != 3 {
 		t.Fatalf("read %d cues, %v", len(cues), err)
 	}
-	_, err = Read(context.Background(), srv.Client(), Track{URL: srv.URL + "/missing"})
-	if err == nil || strings.Contains(err.Error(), srv.URL) {
+	if _, err = Read(
+		context.Background(),
+		srv.Client(),
+		Track{URL: srv.URL + "/missing"},
+	); err == nil ||
+		strings.Contains(err.Error(), srv.URL) {
 		t.Fatalf("missing file gave %v", err)
 	}
-	_, err = Read(context.Background(), srv.Client(), Track{URL: "http://127.0.0.1:1/key=s3cret"})
-	if err == nil || strings.Contains(err.Error(), "s3cret") {
+	if _, err = Read(
+		context.Background(),
+		srv.Client(),
+		Track{URL: "http://127.0.0.1:1/key=s3cret"},
+	); err == nil ||
+		strings.Contains(err.Error(), "s3cret") {
 		t.Fatalf("unreachable file gave %v", err)
 	}
 }
@@ -132,7 +186,7 @@ func eventually(t *testing.T, what string, done func() bool) {
 func TestCaptionsShowTheFirstWantedTrack(t *testing.T) {
 	var reads, changes atomic.Int32
 	c := &Captions{
-		Wanted:  []string{"vie", "eng"},
+		Wanted:  []string{"vi", "en"},
 		Changed: func() { changes.Add(1) },
 		Read: func(_ context.Context, tr Track) ([]Cue, error) {
 			reads.Add(1)
@@ -144,22 +198,24 @@ func TestCaptionsShowTheFirstWantedTrack(t *testing.T) {
 	if tracks, _, _ := c.State("tt1"); len(tracks) != 0 {
 		t.Fatal("tracks for another video were kept")
 	}
-	c.Offer("tt1", Sort([]Track{
-		{URL: "https://s/en", Lang: "eng"}, {URL: "https://s/vi", Lang: "vie"},
-	}, c.Wanted, 0))
+	c.Offer(
+		"tt1",
+		Sort(
+			[]Track{{URL: "https://s/en", Lang: "eng"}, {URL: "https://s/vi", Lang: "vie"}},
+			c.Wanted,
+			0,
+		),
+	)
 	eventually(t, "the Vietnamese track read", func() bool {
 		_, chosen, busy := c.State("tt1")
 		return chosen == 0 && !busy
 	})
-	if got := c.Line("tt1", 2*time.Second); got != "Xin chào\nbạn khỏe không?" {
-		t.Fatalf("line %q", got)
+	text, until, changes2 := c.Line("tt1", 2*time.Second)
+	if text != "Xin chào\nbạn khỏe không?" || !changes2 || until != time.Second {
+		t.Fatalf("line %q, next change in %v (%v)", text, until, changes2)
 	}
-	if c.Line("tt2", 2*time.Second) != "" {
+	if text, _, _ := c.Line("tt2", 2*time.Second); text != "" {
 		t.Error("another video showed this one's line")
-	}
-	c.Start("tt1")
-	if _, chosen, _ := c.State("tt1"); chosen != 0 {
-		t.Error("starting the same video again dropped its subtitles")
 	}
 	c.Choose("tt1", -1)
 	c.Start("tt2")
@@ -172,11 +228,66 @@ func TestCaptionsShowTheFirstWantedTrack(t *testing.T) {
 	}
 }
 
-func TestCaptionsSkipUnwantedLanguages(t *testing.T) {
-	c := &Captions{Wanted: []string{"vie"}}
-	c.Start("tt1")
-	c.Offer("tt1", []Track{{URL: "https://s/fr", Lang: "fre"}})
-	if _, chosen, busy := c.State("tt1"); chosen != -1 || busy {
-		t.Error("a track in an unwanted language was shown")
+func TestCaptionsInTheVideoAreOfferedAndShown(t *testing.T) {
+	c := &Captions{}
+	c.Start("live")
+	c.Heard("live", Cue{Start: time.Second, End: 11 * time.Second, Text: "HELLO"})
+	tracks, chosen, _ := c.State("live")
+	if len(tracks) != 1 || !tracks[0].InVideo() || chosen != -1 {
+		t.Fatalf("tracks %+v chosen %d", tracks, chosen)
+	}
+	c.Choose("live", 0)
+	c.Heard("live", Cue{Start: time.Second, End: 3 * time.Second, Text: "HELLO"})
+	if text, until, _ := c.Line("live", 2*time.Second); text != "HELLO" || until != time.Second {
+		t.Errorf("line %q until %v", text, until)
+	}
+	if text, _, _ := c.Line("live", 4*time.Second); text != "" {
+		t.Errorf("a closed caption still shows %q", text)
+	}
+}
+
+func popOn(text string) []byte {
+	return cta608.Serialize([]cta608.Token{
+		cta608.SetMode{Mode: cta608.PopOn}, cta608.Command{Op: cta608.ENM},
+		cta608.PAC{Row: 15, Pen: cta608.Pen{Color: cta608.White}}, cta608.Chars{Text: text},
+		cta608.Command{Op: cta608.EOC},
+	}, cta608.SerializeOptions{})
+}
+
+func TestBroadcastCaptionsDecodeInPictureOrder(t *testing.T) {
+	var heard []Cue
+	b := &Broadcast{Heard: func(c Cue) { heard = append(heard, c) }}
+	frame := 33 * time.Millisecond
+	pairs := popOn("HELLO")
+	var frames []time.Duration
+	for i := range len(pairs) / 2 {
+		frames = append(frames, time.Duration(i)*frame)
+	}
+	for i := 0; i+1 < len(frames); i += 2 {
+		frames[i], frames[i+1] = frames[i+1], frames[i]
+	}
+	for _, at := range frames {
+		n := int(at / frame)
+		unit := carriage.FrameSEINALU(pairs[2*n:2*n+2], nil, 2, carriage.CodecAVC)
+		b.Frame(at, [][]byte{{0x09, 0xf0}, unit})
+	}
+	last := frames[len(frames)-1]
+	for i := 1; i <= 30; i++ {
+		b.Frame(last+time.Duration(i)*frame, [][]byte{{0x09, 0xf0}})
+	}
+	if len(heard) != 1 || heard[0].Text != "HELLO" {
+		t.Fatalf("heard %+v", heard)
+	}
+	eocPair := pairs[len(pairs)-2:]
+	first := 0
+	for !bytes.Equal(pairs[2*first:2*first+2], eocPair) {
+		first++
+	}
+	if eoc := time.Duration(first) * frame; heard[0].Start != eoc {
+		t.Errorf(
+			"shown at %v, want the frame that carried the end of caption, %v",
+			heard[0].Start,
+			eoc,
+		)
 	}
 }

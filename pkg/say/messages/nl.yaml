@@ -2777,9 +2777,7 @@ style:
   terminal: Terminal
   title: Stijl
 subtitles:
-  lang:
-    eng: Engels
-    vie: Vietnamees
+  closed: Ondertiteling (CC)
   none: Geen ondertiteling
   off: Uit
   reading: Ondertiteling laden…
