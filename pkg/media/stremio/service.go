@@ -108,6 +108,8 @@ type Service struct {
 	subsAddon  *Addon
 	sign       signing
 	synced     syncing
+	// badPictures are the hosts a picture couldn't be fetched from, logged once each.
+	badPictures map[string]bool
 }
 
 func New(o Options) *Service {
@@ -517,15 +519,51 @@ func (s *Service) Fetch(ctx context.Context, picture string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Poster hosts that sit behind a web firewall turn away the Go library's own name, as some
+	// addons do.
+	req.Header.Set("User-Agent", Agent)
+	req.Header.Set("Accept", "image/*")
 	res, err := s.o.HTTP.Do(req)
 	if err != nil {
-		return nil, scrub(err)
+		err = scrub(err)
+		if ctx.Err() == nil {
+			s.pictureFailed(req.URL.Host, err)
+		}
+		return nil, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode >= 300 {
-		return nil, fmt.Errorf("stremio: picture: HTTP %d", res.StatusCode)
+		err := fmt.Errorf("stremio: picture: HTTP %d", res.StatusCode)
+		s.pictureFailed(req.URL.Host, err)
+		return nil, err
 	}
-	return io.ReadAll(io.LimitReader(res.Body, pictureMost))
+	b, err := io.ReadAll(io.LimitReader(res.Body, pictureMost))
+	if err != nil {
+		return nil, err
+	}
+	switch kind := http.DetectContentType(b); kind {
+	case "image/jpeg", "image/png", "image/webp", "image/gif":
+	default:
+		s.pictureFailed(
+			req.URL.Host,
+			fmt.Errorf("stremio: picture: %s, not a picture the display reads", kind),
+		)
+	}
+	return b, nil
+}
+
+// pictureFailed logs, once for each host, a picture that couldn't be fetched, by host only.
+func (s *Service) pictureFailed(host string, err error) {
+	s.mu.Lock()
+	if s.badPictures == nil {
+		s.badPictures = map[string]bool{}
+	}
+	seen := s.badPictures[host]
+	s.badPictures[host] = true
+	s.mu.Unlock()
+	if !seen {
+		slog.Warn("stremio picture", "host", host, "err", err)
+	}
 }
 
 func load[T any](
