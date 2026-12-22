@@ -2831,9 +2831,6 @@ stremio:
     movie: Movies
     series: Series
     tv: TV
-  lang:
-    eng: English
-    vie: Vietnamese
   left: '{{.N}} more left out that this display can''t play (4K, HDR, DTS or torrents)'
   loading: Reading your addons…
   noaddons: Add a Stremio addon in Settings
@@ -2860,11 +2857,6 @@ stremio:
     ready: Ready
     unreachable: Can't reach the addons
   streams: Streams
-  subtitles:
-    _: Subtitles
-    none: No subtitles
-    off: Off
-    reading: Loading subtitles…
   unreachable: Can't reach your addons
   unread: 'Couldn''t read {{.Names}}, so no streams came from them'
   watched: 'Watched to {{.At}}'

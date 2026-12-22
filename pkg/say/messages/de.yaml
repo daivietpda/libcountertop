@@ -2816,9 +2816,6 @@ stremio:
     movie: Filme
     series: Serien
     tv: TV
-  lang:
-    eng: Englisch
-    vie: Vietnamesisch
   left: '{{.N}} weitere ausgelassen, die dieses Display nicht abspielen kann (4K, HDR, DTS oder Torrents)'
   loading: Lese deine Add-ons…
   noaddons: Füge in den Einstellungen ein Stremio-Add-on hinzu
@@ -2845,11 +2842,6 @@ stremio:
     ready: Bereit
     unreachable: Add-ons nicht erreichbar
   streams: Streams
-  subtitles:
-    _: Untertitel
-    none: Keine Untertitel
-    off: Aus
-    reading: Untertitel werden geladen…
   unreachable: Deine Add-ons sind nicht erreichbar
   unread: '{{.Names}} konnte nicht gelesen werden, daher kamen von dort keine Streams'
   watched: 'Gesehen bis {{.At}}'

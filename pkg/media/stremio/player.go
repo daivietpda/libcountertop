@@ -16,6 +16,7 @@ import (
 
 	"github.com/ygelfand/libcountertop/pkg/media/cast"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
+	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 	"github.com/ygelfand/libcountertop/pkg/media/urlplayer"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 )
@@ -58,7 +59,7 @@ type Player struct {
 	// places can outlast a restart. m and v are empty when a place is forgotten by key.
 	onKeep func(key string, m Meta, v *Video, at, length time.Duration)
 
-	captions captions
+	captions subtitles.Captions
 }
 
 type playing struct {
@@ -94,6 +95,7 @@ func NewPlayer(o PlayerOptions) *Player {
 	}
 	out.Transport = headed{base: base, headers: &p.headers}
 	p.o.HTTP = &out
+	p.setupCaptions()
 	return p
 }
 
@@ -204,7 +206,7 @@ func (p *Player) load(now *playing, media cast.Media) error {
 	p.playing = now
 	at := p.resume[now.key]
 	p.mu.Unlock()
-	p.fresh(now.key)
+	p.captions.Start(now.key)
 	if before != nil {
 		before.cancel()
 	}
@@ -222,7 +224,7 @@ func (p *Player) load(now *playing, media cast.Media) error {
 		return err
 	}
 	safe.Go("stremio follow", func() { p.follow(ctx, player, now) })
-	safe.Go("stremio subtitle lines", func() { p.watchLines(ctx) })
+	safe.Go("stremio subtitle lines", func() { subtitles.Watch(ctx, p.Line, p.changed) })
 	p.changed()
 	return nil
 }
