@@ -2807,6 +2807,7 @@ stremio:
     unreachable: Không kết nối được addon
   streams: Stream
   unreachable: Không kết nối được các addon
+  unread: 'Không đọc được {{.Names}} nên không có stream từ đó'
 style:
   eink: E-ink
   glass: Kính

@@ -62,7 +62,7 @@ func (a *App) streamsPage(w *gogui.Window) gogui.View {
 	var views []gogui.View
 	if len(p.Kept) == 0 {
 		text := say.T("stremio.nostreams")
-		if p.Asked == 0 {
+		if p.Asked == 0 && len(a.o.Stremio.Broken()) == 0 {
 			text = say.T("stremio.nostreamaddon")
 		}
 		views = append(views, wrap(text, quiet))
@@ -72,6 +72,10 @@ func (a *App) streamsPage(w *gogui.Window) gogui.View {
 	}
 	if n := len(p.Left); n > 0 {
 		views = append(views, wrap(say.F("stremio.left", map[string]any{"N": n}), quiet))
+	}
+	if broken := a.o.Stremio.Broken(); len(broken) > 0 {
+		views = append(views, wrap(say.F("stremio.unread",
+			map[string]any{"Names": strings.Join(broken, ", ")}), quiet))
 	}
 	if p.Failed > 0 {
 		views = append(views, wrap(say.F("stremio.failed", map[string]any{"N": p.Failed}), quiet))

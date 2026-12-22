@@ -2805,6 +2805,7 @@ stremio:
     unreachable: Add-ons niet bereikbaar
   streams: Streams
   unreachable: Je add-ons zijn niet bereikbaar
+  unread: '{{.Names}} kon niet gelezen worden, dus daar kwamen geen streams vandaan'
 style:
   eink: E-ink
   glass: Glas

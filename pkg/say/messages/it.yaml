@@ -2807,6 +2807,7 @@ stremio:
     unreachable: Add-on non raggiungibili
   streams: Stream
   unreachable: Impossibile raggiungere i tuoi add-on
+  unread: 'Impossibile leggere {{.Names}}, quindi da lì non sono arrivati stream'
 style:
   eink: E-ink
   glass: Vetro

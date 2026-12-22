@@ -19,6 +19,11 @@ var (
 	ErrNotFound  = errors.New("stremio: the addon has nothing for this")
 )
 
+// Agent is the User-Agent sent to addons and stream hosts. Some addons sit behind a web
+// firewall that turns away the Go library's own name.
+const Agent = "Mozilla/5.0 (Linux; Android 8.1.0) AppleWebKit/537.36 (KHTML, like Gecko) " +
+	"Chrome/120.0 Safari/537.36 LANovo-Stremio"
+
 const (
 	replyMost  = 8 << 20
 	askingTime = 15 * time.Second
@@ -27,7 +32,7 @@ const (
 // Client asks addons over HTTP.
 type Client struct {
 	HTTP *http.Client
-	// Agent, if set, is sent as the User-Agent.
+	// Agent is sent as the User-Agent; empty sends the package's Agent.
 	Agent string
 }
 
@@ -205,9 +210,11 @@ func (c Client) fetch(ctx context.Context, address string, out any) error {
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
-	if c.Agent != "" {
-		req.Header.Set("User-Agent", c.Agent)
+	agent := c.Agent
+	if agent == "" {
+		agent = Agent
 	}
+	req.Header.Set("User-Agent", agent)
 	client := c.HTTP
 	if client == nil {
 		client = http.DefaultClient

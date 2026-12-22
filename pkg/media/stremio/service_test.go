@@ -130,3 +130,20 @@ func TestContentTypeFromName(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyStreamAddonsStillGetCatalogs(t *testing.T) {
+	meta, _ := addonServer(t, "cinemeta.json", nil)
+	gone := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+	}))
+	defer gone.Close()
+	s := New(Options{
+		Settings: &memory{c: schema.Stremio{Addons: []string{gone.URL + "/manifest.json"}}},
+		Fallback: meta.URL + "/cfg/manifest.json",
+	})
+	s.Open()
+	eventually(t, "reading the manifests", func() bool { return s.Status() != Loading })
+	if s.Status() != Ready || len(s.Rows()) == 0 || len(s.Broken()) != 1 {
+		t.Fatalf("status %d, %d rows, broken %v", s.Status(), len(s.Rows()), s.Broken())
+	}
+}

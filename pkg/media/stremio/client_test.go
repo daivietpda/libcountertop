@@ -42,10 +42,11 @@ func addonServer(
 
 func TestBaseTakesWhatPeoplePaste(t *testing.T) {
 	for in, want := range map[string]string{
-		"https://v3-cinemeta.strem.io/manifest.json":        "https://v3-cinemeta.strem.io",
-		"https://v3-cinemeta.strem.io/":                     "https://v3-cinemeta.strem.io",
-		"stremio://torrentio.example/key=abc/manifest.json": "https://torrentio.example/key=abc",
-		" https://a.example/x%2Fy/manifest.json?x=1 ":       "https://a.example/x%2Fy",
+		"https://v3-cinemeta.strem.io/manifest.json":                                                         "https://v3-cinemeta.strem.io",
+		"https://v3-cinemeta.strem.io/":                                                                      "https://v3-cinemeta.strem.io",
+		"stremio://torrentio.example/key=abc/manifest.json":                                                  "https://torrentio.example/key=abc",
+		" https://a.example/x%2Fy/manifest.json?x=1 ":                                                        "https://a.example/x%2Fy",
+		"https://torrentio.example/language=vietnamese|debridoptions=nodownloadlinks|torbox=k/manifest.json": "https://torrentio.example/language=vietnamese|debridoptions=nodownloadlinks|torbox=k",
 	} {
 		got, err := Base(in)
 		if err != nil || got != want {
@@ -196,5 +197,28 @@ func TestStreamHintsRead(t *testing.T) {
 	if !h.NotWebReady || h.Filename == "" || h.VideoSize != 123 ||
 		h.ProxyHeaders.Request["User-Agent"] != "Stremio" {
 		t.Fatalf("read %+v", h)
+	}
+}
+
+func TestRequestsCarryTheAgentAndTheAddressAsWritten(t *testing.T) {
+	var agent, path string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		agent, path = r.UserAgent(), r.URL.RawPath
+		if path == "" {
+			path = r.URL.Path
+		}
+		body, _ := os.ReadFile("testdata/streams.json")
+		_, _ = w.Write(body)
+	}))
+	defer srv.Close()
+	if _, err := (Client{}).Manifest(context.Background(),
+		srv.URL+"/language=vietnamese|torbox=k/manifest.json"); err != nil {
+		t.Fatal(err)
+	}
+	if agent != Agent {
+		t.Errorf("sent User-Agent %q, want %q", agent, Agent)
+	}
+	if path != "/language=vietnamese|torbox=k/manifest.json" {
+		t.Errorf("asked for %q, want the path as written", path)
 	}
 }

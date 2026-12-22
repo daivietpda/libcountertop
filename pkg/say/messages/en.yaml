@@ -2820,6 +2820,7 @@ stremio:
     unreachable: Can't reach the addons
   streams: Streams
   unreachable: Can't reach your addons
+  unread: 'Couldn''t read {{.Names}}, so no streams came from them'
 style:
   eink: E-ink
   glass: Glass

@@ -28,6 +28,7 @@ func Build(
 		Device:   p.Screen,
 		HTTP:     fetch.Client(callTime),
 		Player:   player,
+		Fallback: schema.Cinemeta,
 		Limits:   func() Limits { return limits },
 		Redraw:   p.Redraw,
 	})

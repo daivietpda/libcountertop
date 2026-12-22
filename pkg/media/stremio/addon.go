@@ -38,10 +38,14 @@ func Base(address string) (string, error) {
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return "", fmt.Errorf("stremio: %q is not an addon address", Hide(address))
 	}
-	u.RawQuery, u.Fragment = "", ""
-	u.Path = strings.TrimSuffix(strings.TrimRight(u.Path, "/"), manifestFile)
-	u.RawPath = strings.TrimSuffix(strings.TrimRight(u.RawPath, "/"), manifestFile)
-	return strings.TrimRight(u.String(), "/"), nil
+	// Keep the address as written: addons such as Torrentio put their settings in the path with
+	// characters like | that re-encoding would change.
+	if i := strings.IndexAny(address, "?#"); i >= 0 {
+		address = address[:i]
+	}
+	address = strings.TrimRight(address, "/")
+	address = strings.TrimSuffix(address, manifestFile)
+	return strings.TrimRight(address, "/"), nil
 }
 
 // Hide shortens an addon address for logs and screens: addons carry their configuration, often a

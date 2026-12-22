@@ -2820,6 +2820,7 @@ stremio:
     unreachable: 無法連線至附加元件
   streams: 串流
   unreachable: 無法連線至您的附加元件
+  unread: '無法讀取 {{.Names}}，因此沒有來自它的串流'
 style:
   eink: 電子墨水
   glass: 玻璃

@@ -41,6 +41,9 @@ type Options struct {
 	Device   uint32
 	HTTP     *http.Client
 	Player   PlayerOptions
+	// Fallback is read for catalogs and metadata when none of the addons gives any, so a list of
+	// only stream addons still has something to browse. Empty reads none.
+	Fallback string
 	// Limits is what the display can play; streams past it are left out.
 	Limits func() Limits
 	Redraw func()
@@ -226,6 +229,16 @@ func (s *Service) read(wanted []string, generation int) {
 	wg.Wait()
 	var addons []Addon
 	var broken []string
+	if s.o.Fallback != "" && !browsable(got, errs) {
+		ctx, cancel := context.WithTimeout(context.Background(), callTime)
+		if a, err := s.client.Manifest(ctx, s.o.Fallback); err == nil {
+			got, errs = append(got, a), append(errs, nil)
+			wanted = append(slices.Clone(wanted), s.o.Fallback)
+		} else {
+			slog.Warn("stremio fallback addon", "addon", Hide(s.o.Fallback), "err", err)
+		}
+		cancel()
+	}
 	for i, a := range got {
 		if errs[i] != nil {
 			slog.Warn("stremio addon", "addon", Hide(wanted[i]), "err", errs[i])
@@ -248,6 +261,16 @@ func (s *Service) read(wanted []string, generation int) {
 	}
 	s.status, s.problem = Ready, nil
 	slog.Info("stremio addons read", "addons", len(addons), "broken", len(broken))
+}
+
+// browsable reports whether any addon that was read gives catalogs or metadata.
+func browsable(got []Addon, errs []error) bool {
+	for i, a := range got {
+		if errs[i] == nil && (len(a.Rows()) > 0 || a.Serves(ResourceMeta, "", "")) {
+			return true
+		}
+	}
+	return false
 }
 
 // Rows are every addon's plain catalogs, in the addons' order.

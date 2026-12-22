@@ -256,11 +256,14 @@ type headed struct {
 }
 
 func (h headed) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	if r.Header.Get("User-Agent") == "" {
+		r.Header.Set("User-Agent", Agent)
+	}
 	m := h.headers.Load()
-	if m == nil || len(*m) == 0 {
+	if m == nil {
 		return h.base.RoundTrip(r)
 	}
-	r = r.Clone(r.Context())
 	for k, v := range *m {
 		switch textproto.CanonicalMIMEHeaderKey(k) {
 		case "Host", "Range", "Connection", "Content-Length", "Transfer-Encoding":
