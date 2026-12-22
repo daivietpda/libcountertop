@@ -63,6 +63,13 @@ test("sidebar groups and search results open the tab that holds them", () => {
   assert.equal(tabFor(s, "somewhere-else"), "");
 });
 
+test("a search result for a block under a group's fields opens that group's tab", () => {
+  const s = section(3);
+  const holds = (g) => (g.title === "Group 2" ? ["b-favorites"] : []);
+  assert.equal(tabFor(s, "b-favorites", holds), "g-system-2");
+  assert.equal(tabFor(s, "b-favorites"), "");
+});
+
 test("a section's note shows under its title", () => {
   const domains = [{ domain: "customdashboards", section_key: "customdashboards.title", section: "Custom dashboards",
     section_note: "A restart is required to apply changes.", fields: [field("slot")] }];
