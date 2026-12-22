@@ -1,8 +1,10 @@
 package stremioapp
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	gogui "github.com/go-gui-org/go-gui/gui"
 
@@ -27,8 +29,25 @@ func (a *App) titlePage(w *gogui.Window) gogui.View {
 	}
 	series := m.Type == "series" || len(m.Videos) > 0
 	if !series {
-		about = append(about, a.chip("stremio-play", "mdi:play", say.T("stremio.play"), true,
-			func() { a.pick(nil) }))
+		player := a.o.Stremio.Player()
+		if at := player.Resume(stremio.Key(m, nil)); at > 0 {
+			about = append(about, gogui.Row(gogui.ContainerCfg{
+				Sizing: gogui.FitFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingSmall,
+				Content: []gogui.View{
+					a.chip("stremio-resume", "mdi:play",
+						say.F("stremio.resume", map[string]any{"At": clock(at)}), true,
+						func() { a.pick(nil) }),
+					a.chip("stremio-fromstart", "mdi:restart", say.T("stremio.fromstart"), false,
+						func() {
+							player.Forget(stremio.Key(m, nil))
+							a.pick(nil)
+						}),
+				},
+			}))
+		} else {
+			about = append(about, a.chip("stremio-play", "mdi:play", say.T("stremio.play"), true,
+				func() { a.pick(nil) }))
+		}
 	}
 	views := []gogui.View{a.top(w, m.Poster, glyph(m.Type), about)}
 	if series {
@@ -104,6 +123,12 @@ func (a *App) episode(w *gogui.Window, m stremio.Meta, v stremio.Video) gogui.Vi
 	if aired := day(v.Released); aired != "" {
 		lines = append(lines, gogui.Label(aired, quiet))
 	}
+	if at := a.o.Stremio.Player().Resume(stremio.Key(m, &v)); at > 0 {
+		lines = append(
+			lines,
+			gogui.Label(say.F("stremio.watched", map[string]any{"At": clock(at)}), quiet),
+		)
+	}
 	if v.Overview != "" {
 		lines = append(lines, gogui.Label(widgets.Ellipsize(w, v.Overview, quiet, room), quiet))
 	}
@@ -167,4 +192,14 @@ func firstOf(options ...string) string {
 		}
 	}
 	return ""
+}
+
+// clock writes a place in a video as 1:02:03 or 2:03.
+func clock(d time.Duration) string {
+	sec := int(d / time.Second)
+	h, m, s := sec/3600, sec/60%60, sec%60
+	if h > 0 {
+		return fmt.Sprintf("%d:%02d:%02d", h, m, s)
+	}
+	return fmt.Sprintf("%d:%02d", m, s)
 }

@@ -2774,6 +2774,7 @@ stremio:
   episode: 'Episodio {{.N}}'
   failed: '{{.N}} add-on non hanno risposto'
   finding: Chiedo gli stream ai tuoi add-on…
+  fromstart: 'Dall''inizio'
   group:
     stremio: Stremio
   kind:
@@ -2793,6 +2794,7 @@ stremio:
   nostreams: Nessuno stream riproducibile su questo display
   nothing: Nessun risultato
   play: Riproduci
+  resume: 'Riprendi da {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
   search: Cerca film e serie
   season: 'Stagione {{.N}}'
@@ -2816,6 +2818,7 @@ stremio:
     reading: Caricamento sottotitoli…
   unreachable: Impossibile raggiungere i tuoi add-on
   unread: 'Impossibile leggere {{.Names}}, quindi da lì non sono arrivati stream'
+  watched: 'Visto fino a {{.At}}'
 style:
   eink: E-ink
   glass: Vetro

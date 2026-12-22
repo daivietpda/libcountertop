@@ -116,10 +116,15 @@ func (p *Player) offer(key string, tracks []Subtitle) {
 	p.changed()
 }
 
-// fresh clears the subtitles when a new video starts.
+// fresh clears the subtitles when another video starts.
 func (p *Player) fresh(key string) {
 	c := &p.captions
 	c.mu.Lock()
+	if c.key == key {
+		// The same video again, on another stream: its subtitles still fit.
+		c.mu.Unlock()
+		return
+	}
 	c.key, c.tracks, c.chosen, c.cues, c.busy, c.failed = key, nil, -1, nil, false, false
 	c.turn++
 	c.mu.Unlock()

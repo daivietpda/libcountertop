@@ -2772,6 +2772,7 @@ stremio:
   episode: 'Aflevering {{.N}}'
   failed: '{{.N}} add-ons gaven geen antwoord'
   finding: Je add-ons vragen naar streams…
+  fromstart: 'Vanaf het begin'
   group:
     stremio: Stremio
   kind:
@@ -2791,6 +2792,7 @@ stremio:
   nostreams: Geen stream die dit scherm kan afspelen
   nothing: Niets gevonden
   play: Afspelen
+  resume: 'Verder vanaf {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
   search: Films en series zoeken
   season: 'Seizoen {{.N}}'
@@ -2814,6 +2816,7 @@ stremio:
     reading: Ondertiteling laden…
   unreachable: Je add-ons zijn niet bereikbaar
   unread: '{{.Names}} kon niet gelezen worden, dus daar kwamen geen streams vandaan'
+  watched: 'Gekeken tot {{.At}}'
 style:
   eink: E-ink
   glass: Glas

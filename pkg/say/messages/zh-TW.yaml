@@ -2787,6 +2787,7 @@ stremio:
   episode: '第 {{.N}} 集'
   failed: '{{.N}} 個附加元件沒有回應'
   finding: 正在向您的附加元件尋找串流…
+  fromstart: '從頭開始'
   group:
     stremio: Stremio
   kind:
@@ -2806,6 +2807,7 @@ stremio:
   nostreams: 沒有這台顯示器能播放的串流
   nothing: 找不到結果
   play: 播放
+  resume: '從 {{.At}} 繼續'
   row: '{{.Name}} · {{.Kind}}'
   search: 搜尋電影與影集
   season: '第 {{.N}} 季'
@@ -2829,6 +2831,7 @@ stremio:
     reading: 正在載入字幕…
   unreachable: 無法連線至您的附加元件
   unread: '無法讀取 {{.Names}}，因此沒有來自它的串流'
+  watched: '已看到 {{.At}}'
 style:
   eink: 電子墨水
   glass: 玻璃

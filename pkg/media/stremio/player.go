@@ -2,6 +2,7 @@ package stremio
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -22,7 +23,16 @@ import (
 const (
 	hlsType    = "application/vnd.apple.mpegurl"
 	watchEvery = time.Second
+	// startWait is how long a stream may take to show a picture before the next one is tried.
+	startWait = time.Minute
+	// endSlack counts a video stopped this close to its end as watched to the end.
+	endSlack = 90 * time.Second
+	// resumeLeast is how far into a video it has to be watched for its place to be kept.
+	resumeLeast = 2 * time.Minute
+	resumeMost  = 200
 )
+
+var errNoPicture = errors.New("stremio: no picture from the stream")
 
 type PlayerOptions struct {
 	Output   playback.Output
@@ -40,13 +50,32 @@ type Player struct {
 	mu      sync.Mutex
 	player  *urlplayer.Player
 	playing *playing
+	// resume keeps where each video was stopped part-way, by its key.
+	resume map[string]time.Duration
+	// onEnd is told when an episode plays to its end, to start the next one.
+	onEnd func(m Meta, v Video, c Choice)
 
 	captions captions
 }
 
 type playing struct {
-	key    string
-	cancel context.CancelFunc
+	key     string
+	cancel  context.CancelFunc
+	choice  Choice
+	meta    Meta
+	video   *Video
+	backups []Choice
+	began   time.Time
+
+	mu         sync.Mutex
+	at, length time.Duration
+}
+
+// nearEnd says whether the video was watched to within endSlack of its end.
+func (n *playing) nearEnd() bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.length > 0 && n.at >= n.length-endSlack
 }
 
 func NewPlayer(o PlayerOptions) *Player {
@@ -73,7 +102,10 @@ func Key(m Meta, v *Video) string {
 	return m.ID
 }
 
-func (p *Player) Play(c Choice, m Meta, v *Video) error {
+func (p *Player) Play(c Choice, m Meta, v *Video) error { return p.play(c, m, v, nil) }
+
+// play plays c, keeping backups to try in turn when it fails.
+func (p *Player) play(c Choice, m Meta, v *Video, backups []Choice) error {
 	md := cast.Metadata{Title: m.Name}
 	if v != nil {
 		md.Title, md.Subtitle = episodeTitle(*v), m.Name
@@ -88,7 +120,15 @@ func (p *Player) Play(c Choice, m Meta, v *Video) error {
 	p.headers.Store(&h)
 	slog.Info("stremio play", "addon", c.Addon, "height", c.Height, "codec", c.Codec,
 		"ten_bit", c.TenBit, "host", Hide(c.Stream.URL))
-	return p.load(Key(m, v), cast.Media{
+	now := &playing{
+		key:     Key(m, v),
+		choice:  c,
+		meta:    m,
+		video:   v,
+		backups: backups,
+		began:   time.Now(),
+	}
+	return p.load(now, cast.Media{
 		ContentID:   c.Stream.URL,
 		ContentURL:  c.Stream.URL,
 		ContentType: contentType(c.Stream),
@@ -141,7 +181,7 @@ func contentType(s Stream) string {
 	return ""
 }
 
-func (p *Player) load(key string, media cast.Media) error {
+func (p *Player) load(now *playing, media cast.Media) error {
 	p.mu.Lock()
 	if p.player == nil {
 		p.player = urlplayer.New(urlplayer.Options{
@@ -157,15 +197,22 @@ func (p *Player) load(key string, media cast.Media) error {
 	player := p.player
 	before := p.playing
 	ctx, cancel := context.WithCancel(context.Background())
-	now := &playing{key: key, cancel: cancel}
+	now.cancel = cancel
 	p.playing = now
+	at := p.resume[now.key]
 	p.mu.Unlock()
-	p.fresh(key)
+	p.fresh(now.key)
 	if before != nil {
 		before.cancel()
 	}
-	if err := player.Load(media, 0, true); err != nil {
-		p.end(now)
+	if at > 0 {
+		slog.Info("stremio resumes", "at", at.Round(time.Second))
+	}
+	if err := player.Load(media, at, true); err != nil {
+		if p.failover(now, err) {
+			return nil
+		}
+		p.end(now, false)
 		if p.o.Output != nil {
 			p.o.Output.Failed(err)
 		}
@@ -180,7 +227,7 @@ func (p *Player) load(key string, media cast.Media) error {
 func (p *Player) follow(ctx context.Context, player *urlplayer.Player, now *playing) {
 	watch := time.NewTicker(watchEvery)
 	defer watch.Stop()
-	var seen bool
+	var seen, waited bool
 	for {
 		select {
 		case <-ctx.Done():
@@ -189,30 +236,95 @@ func (p *Player) follow(ctx context.Context, player *urlplayer.Player, now *play
 		}
 		if err := player.Failed(); err != nil {
 			slog.Warn("stremio play", "video", now.key, "err", scrub(err))
-			p.end(now)
+			if !p.failover(now, err) {
+				p.end(now, false)
+			}
 			return
 		}
-		_, shown := player.Shown()
+		sh, shown := player.Shown()
 		if shown {
 			seen = true
+			now.mu.Lock()
+			now.at = player.Elapsed()
+			if sh.Length > 0 {
+				now.length = sh.Length
+			}
+			now.mu.Unlock()
+		}
+		if !seen && !waited && time.Since(now.began) > startWait && !player.Ready() {
+			waited = true
+			slog.Warn("stremio play", "video", now.key, "err", errNoPicture)
+			if p.failover(now, errNoPicture) {
+				return
+			}
 		}
 		if seen && !shown {
-			p.end(now)
+			p.end(now, now.nearEnd())
 			return
 		}
 	}
 }
 
-func (p *Player) end(now *playing) {
+// failover plays the next backup stream of a video that failed, and says whether there was one.
+func (p *Player) failover(now *playing, err error) bool {
+	p.mu.Lock()
+	if p.playing != now || len(now.backups) == 0 {
+		p.mu.Unlock()
+		return false
+	}
+	next, rest := now.backups[0], now.backups[1:]
+	p.mu.Unlock()
+	slog.Info("stremio tries the next stream", "after", scrub(err), "addon", next.Addon,
+		"height", next.Height, "left", len(rest))
+	safe.Go("stremio next stream", func() {
+		if err := p.play(next, now.meta, now.video, rest); err != nil {
+			slog.Warn("stremio next stream", "err", scrub(err))
+		}
+	})
+	return true
+}
+
+// end closes a video. natural is a video played to its end, which forgets its place and starts
+// a series' next episode.
+func (p *Player) end(now *playing, natural bool) {
 	p.mu.Lock()
 	if p.playing != now {
 		p.mu.Unlock()
 		return
 	}
 	p.playing = nil
+	now.mu.Lock()
+	at, length := now.at, now.length
+	now.mu.Unlock()
+	if p.resume == nil {
+		p.resume = map[string]time.Duration{}
+	}
+	if natural || at < resumeLeast || (length > 0 && at > length-endSlack) {
+		delete(p.resume, now.key)
+	} else if len(p.resume) < resumeMost {
+		p.resume[now.key] = at
+	}
+	onEnd := p.onEnd
 	p.mu.Unlock()
 	now.cancel()
 	p.changed()
+	if natural && now.video != nil && onEnd != nil {
+		safe.Go("stremio next episode", func() { onEnd(now.meta, *now.video, now.choice) })
+	}
+}
+
+// Forget drops a video's kept place, so it plays from the top.
+func (p *Player) Forget(key string) {
+	p.mu.Lock()
+	delete(p.resume, key)
+	p.mu.Unlock()
+}
+
+// Resume says where a video was stopped part-way, zero when it starts from the top.
+func (p *Player) Resume(key string) time.Duration {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.resume[key]
 }
 
 func (p *Player) Stop() {
@@ -223,7 +335,7 @@ func (p *Player) Stop() {
 		_ = player.Stop()
 	}
 	if now != nil {
-		p.end(now)
+		p.end(now, false)
 	}
 }
 
@@ -242,7 +354,7 @@ func (p *Player) finished() {
 	now := p.playing
 	p.mu.Unlock()
 	if now != nil {
-		p.end(now)
+		p.end(now, true)
 	}
 }
 

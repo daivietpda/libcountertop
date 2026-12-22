@@ -2772,6 +2772,7 @@ stremio:
   episode: 'Folge {{.N}}'
   failed: '{{.N}} Add-ons haben nicht geantwortet'
   finding: Frage deine Add-ons nach Streams…
+  fromstart: 'Von vorn'
   group:
     stremio: Stremio
   kind:
@@ -2791,6 +2792,7 @@ stremio:
   nostreams: Kein Stream, den dieses Display abspielen kann
   nothing: Nichts gefunden
   play: Abspielen
+  resume: 'Weiter ab {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
   search: Filme und Serien suchen
   season: 'Staffel {{.N}}'
@@ -2814,6 +2816,7 @@ stremio:
     reading: Untertitel werden geladen…
   unreachable: Deine Add-ons sind nicht erreichbar
   unread: '{{.Names}} konnte nicht gelesen werden, daher kamen von dort keine Streams'
+  watched: 'Gesehen bis {{.At}}'
 style:
   eink: E-Ink
   glass: Glas

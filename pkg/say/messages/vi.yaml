@@ -2774,6 +2774,7 @@ stremio:
   episode: 'Tập {{.N}}'
   failed: '{{.N}} addon không trả lời'
   finding: Đang hỏi các addon để tìm stream…
+  fromstart: 'Từ đầu'
   group:
     stremio: Stremio
   kind:
@@ -2793,6 +2794,7 @@ stremio:
   nostreams: Không có stream nào máy này phát được
   nothing: Không tìm thấy gì
   play: Phát
+  resume: 'Phát tiếp từ {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
   search: Tìm phim lẻ và phim bộ
   season: 'Mùa {{.N}}'
@@ -2816,6 +2818,7 @@ stremio:
     reading: Đang tải phụ đề…
   unreachable: Không kết nối được các addon
   unread: 'Không đọc được {{.Names}} nên không có stream từ đó'
+  watched: 'Đã xem đến {{.At}}'
 style:
   eink: E-ink
   glass: Kính

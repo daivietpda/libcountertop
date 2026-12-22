@@ -2787,6 +2787,7 @@ stremio:
   episode: 'Episode {{.N}}'
   failed: '{{.N}} addons did not answer'
   finding: Asking your addons for streams…
+  fromstart: 'From the start'
   group:
     stremio: Stremio
   kind:
@@ -2806,6 +2807,7 @@ stremio:
   nostreams: No stream this display can play
   nothing: Nothing found
   play: Play
+  resume: 'Resume from {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
   search: Search movies and series
   season: 'Season {{.N}}'
@@ -2829,6 +2831,7 @@ stremio:
     reading: Loading subtitles…
   unreachable: Can't reach your addons
   unread: 'Couldn''t read {{.Names}}, so no streams came from them'
+  watched: 'Watched to {{.At}}'
 style:
   eink: E-ink
   glass: Glass

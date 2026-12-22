@@ -110,6 +110,7 @@ func New(o Options) *Service {
 		o.HTTP = http.DefaultClient
 	}
 	s := &Service{o: o, client: Client{HTTP: o.HTTP}, player: NewPlayer(o.Player)}
+	s.player.onEnd = s.playNext
 	s.knobs = &setting.Controls[schema.Stremio]{
 		Table:  NewTable(),
 		Device: o.Device,
@@ -414,7 +415,12 @@ func (s *Service) Forget(kind, id string) {
 
 // Play plays a chosen stream of an item's video; v is nil for a film.
 func (s *Service) Play(c Choice, m Meta, v *Video) error {
-	if err := s.player.Play(c, m, v); err != nil {
+	return s.start(c, m, v, s.backups(m, v, c))
+}
+
+// start plays c with backups to fall back on, and looks for its subtitles.
+func (s *Service) start(c Choice, m Meta, v *Video, backups []Choice) error {
+	if err := s.player.play(c, m, v, backups); err != nil {
 		return err
 	}
 	safe.Go("stremio subtitles", func() { s.subtitles(c, m, v) })
