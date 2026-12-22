@@ -78,15 +78,14 @@ func title(r stremio.Row) string {
 	if name == "" {
 		name = r.Catalog.ID
 	}
-	return say.F("stremio.row", map[string]any{"Name": name, "Kind": kind(r.Catalog.Type)})
-}
-
-func kind(t string) string {
-	switch t {
+	switch t := r.Catalog.Type; t {
 	case "movie", "series", "channel", "tv":
-		return say.T("stremio.kind." + t)
+		return say.F(
+			"stremio.row",
+			map[string]any{"Name": name, "Kind": say.T("stremio.kind." + t)},
+		)
 	}
-	return t
+	return name
 }
 
 func (a *App) row(

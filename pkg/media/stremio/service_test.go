@@ -147,3 +147,18 @@ func TestOnlyStreamAddonsStillGetCatalogs(t *testing.T) {
 		t.Fatalf("status %d, %d rows, broken %v", s.Status(), len(s.Rows()), s.Broken())
 	}
 }
+
+func TestADebridCloudCatalogStillBringsCinemetaFirst(t *testing.T) {
+	meta, _ := addonServer(t, "cinemeta.json", nil)
+	debrid, _ := addonServer(t, "debrid.json", nil)
+	s := New(Options{
+		Settings: &memory{c: schema.Stremio{Addons: []string{debrid.URL + "/cfg"}}},
+		Fallback: meta.URL + "/cfg/manifest.json",
+	})
+	s.Open()
+	eventually(t, "reading the manifests", func() bool { return s.Status() != Loading })
+	rows := s.Rows()
+	if len(rows) != 4 || rows[0].Addon.Name() != "Cinemeta" || rows[3].Catalog.ID != "cloud" {
+		t.Fatalf("rows %+v", rows)
+	}
+}

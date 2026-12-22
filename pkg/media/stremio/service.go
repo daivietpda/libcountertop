@@ -41,8 +41,8 @@ type Options struct {
 	Device   uint32
 	HTTP     *http.Client
 	Player   PlayerOptions
-	// Fallback is read for catalogs and metadata when none of the addons gives any, so a list of
-	// only stream addons still has something to browse. Empty reads none.
+	// Fallback is read first, for catalogs and metadata, when none of the addons gives movie or
+	// series catalogs, so a list of only stream addons still has films to browse. Empty reads none.
 	Fallback string
 	// Limits is what the display can play; streams past it are left out.
 	Limits func() Limits
@@ -232,8 +232,8 @@ func (s *Service) read(wanted []string, generation int) {
 	if s.o.Fallback != "" && !browsable(got, errs) {
 		ctx, cancel := context.WithTimeout(context.Background(), callTime)
 		if a, err := s.client.Manifest(ctx, s.o.Fallback); err == nil {
-			got, errs = append(got, a), append(errs, nil)
-			wanted = append(slices.Clone(wanted), s.o.Fallback)
+			got, errs = append([]Addon{a}, got...), append([]error{nil}, errs...)
+			wanted = append([]string{s.o.Fallback}, wanted...)
 		} else {
 			slog.Warn("stremio fallback addon", "addon", Hide(s.o.Fallback), "err", err)
 		}
@@ -263,11 +263,17 @@ func (s *Service) read(wanted []string, generation int) {
 	slog.Info("stremio addons read", "addons", len(addons), "broken", len(broken))
 }
 
-// browsable reports whether any addon that was read gives catalogs or metadata.
+// browsable reports whether any addon that was read gives movie or series catalogs. A debrid
+// addon's own catalogs, such as the files in a TorBox cloud, don't count.
 func browsable(got []Addon, errs []error) bool {
 	for i, a := range got {
-		if errs[i] == nil && (len(a.Rows()) > 0 || a.Serves(ResourceMeta, "", "")) {
-			return true
+		if errs[i] != nil {
+			continue
+		}
+		for _, c := range a.Rows() {
+			if c.Type == "movie" || c.Type == "series" {
+				return true
+			}
 		}
 	}
 	return false

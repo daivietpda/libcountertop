@@ -15,11 +15,11 @@ import (
 // pick opens the streams of the item's video: v is nil for a film, the episode for a series.
 func (a *App) pick(v *stremio.Video) {
 	it := a.current()
-	kind, id := it.Type, it.ID
+	id := it.ID
 	if v != nil {
-		kind, id = "series", v.ID
+		id = v.ID
 	}
-	a.o.Stremio.Forget(kind, id)
+	a.o.Stremio.Forget(it.Type, id)
 	a.mu.Lock()
 	a.video = v
 	a.mu.Unlock()
@@ -31,7 +31,7 @@ func (a *App) asked() (stremio.Preview, *stremio.Video, string, string) {
 	it, v := a.item, a.video
 	a.mu.Unlock()
 	if v != nil {
-		return it, v, "series", v.ID
+		return it, v, it.Type, v.ID
 	}
 	return it, nil, it.Type, it.ID
 }
