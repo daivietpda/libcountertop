@@ -1327,6 +1327,9 @@ features:
   speaker:
     _: Altoparlante Bluetooth
     hint: Riproduci da un telefono via Bluetooth
+  stremio:
+    _: Stremio
+    hint: Add-on per film e serie
   title: Servizi connessi
   twitch:
     _: Twitch
@@ -2763,6 +2766,47 @@ stream:
   main: Principale
   media: Media
   voice: Voce
+stremio:
+  addons: Add-on
+  app: Stremio
+  broken: 'Impossibile leggere {{.N}} add-on'
+  empty: I tuoi add-on non hanno nulla da mostrare qui
+  episode: 'Episodio {{.N}}'
+  failed: '{{.N}} add-on non hanno risposto'
+  finding: Chiedo gli stream ai tuoi add-on…
+  group:
+    stremio: Stremio
+  kind:
+    channel: Canali
+    movie: Film
+    series: Serie
+    tv: TV
+  left: 'Altri {{.N}} esclusi perché questo display non può riprodurli (4K, HDR, DTS o torrent)'
+  loading: Lettura dei tuoi add-on…
+  noaddons: Aggiungi un add-on Stremio nelle Impostazioni
+  noepisodes: Nessun episodio elencato
+  norows: I tuoi add-on non hanno cataloghi; aggiungi Cinemeta per film e serie
+  nostreamaddon: Nessuno dei tuoi add-on fornisce stream per questo; aggiungi un add-on di stream nelle Impostazioni
+  nostreams: Nessuno stream riproducibile su questo display
+  nothing: Nessun risultato
+  play: Riproduci
+  row: '{{.Name}} · {{.Kind}}'
+  search: Cerca film e serie
+  season: 'Stagione {{.N}}'
+  setting:
+    addons:
+      _: Add-on
+      help: Indirizzi manifest dei tuoi add-on Stremio, uno per riga, nell'ordine in cui interrogarli; Cinemeta fornisce i cataloghi, un add-on di stream qualcosa da riprodurre
+  specials: Speciali
+  starting: avvio…
+  status:
+    _: Stato
+    loading: Lettura add-on…
+    noaddons: Nessun add-on impostato
+    ready: Pronto
+    unreachable: Add-on non raggiungibili
+  streams: Stream
+  unreachable: Impossibile raggiungere i tuoi add-on
 style:
   eink: E-ink
   glass: Vetro

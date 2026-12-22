@@ -1327,6 +1327,9 @@ features:
   speaker:
     _: Bluetooth-luidspreker
     hint: Afspelen vanaf een telefoon via Bluetooth
+  stremio:
+    _: Stremio
+    hint: Add-ons voor films en series
   title: Verbonden diensten
   twitch:
     _: Twitch
@@ -2761,6 +2764,47 @@ stream:
   main: Hoofd
   media: Media
   voice: Spraak
+stremio:
+  addons: Add-ons
+  app: Stremio
+  broken: '{{.N}} add-ons konden niet gelezen worden'
+  empty: Je add-ons hebben hier niets te tonen
+  episode: 'Aflevering {{.N}}'
+  failed: '{{.N}} add-ons gaven geen antwoord'
+  finding: Je add-ons vragen naar streams…
+  group:
+    stremio: Stremio
+  kind:
+    channel: Kanalen
+    movie: Films
+    series: Series
+    tv: TV
+  left: 'Nog {{.N}} weggelaten die dit scherm niet kan afspelen (4K, HDR, DTS of torrents)'
+  loading: Je add-ons lezen…
+  noaddons: Voeg een Stremio-add-on toe in Instellingen
+  noepisodes: Geen afleveringen vermeld
+  norows: Je add-ons hebben geen catalogi; voeg Cinemeta toe voor films en series
+  nostreamaddon: Geen van je add-ons geeft hiervoor streams; voeg een stream-add-on toe in Instellingen
+  nostreams: Geen stream die dit scherm kan afspelen
+  nothing: Niets gevonden
+  play: Afspelen
+  row: '{{.Name}} · {{.Kind}}'
+  search: Films en series zoeken
+  season: 'Seizoen {{.N}}'
+  setting:
+    addons:
+      _: Add-ons
+      help: Manifest-adressen van je Stremio-add-ons, één per regel, in de volgorde waarin ze gevraagd worden; Cinemeta geeft catalogi, een stream-add-on iets om af te spelen
+  specials: Specials
+  starting: starten…
+  status:
+    _: Status
+    loading: Add-ons lezen…
+    noaddons: Geen add-ons ingesteld
+    ready: Klaar
+    unreachable: Add-ons niet bereikbaar
+  streams: Streams
+  unreachable: Je add-ons zijn niet bereikbaar
 style:
   eink: E-ink
   glass: Glas

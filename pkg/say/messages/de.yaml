@@ -1327,6 +1327,9 @@ features:
   speaker:
     _: Bluetooth-Lautsprecher
     hint: Von einem Telefon über Bluetooth abspielen
+  stremio:
+    _: Stremio
+    hint: Add-ons für Filme und Serien
   title: Verbundene Dienste
   twitch:
     _: Twitch
@@ -2761,6 +2764,47 @@ stream:
   main: Haupt
   media: Medien
   voice: Sprache
+stremio:
+  addons: Add-ons
+  app: Stremio
+  broken: '{{.N}} Add-ons konnten nicht gelesen werden'
+  empty: Deine Add-ons haben hier nichts zu zeigen
+  episode: 'Folge {{.N}}'
+  failed: '{{.N}} Add-ons haben nicht geantwortet'
+  finding: Frage deine Add-ons nach Streams…
+  group:
+    stremio: Stremio
+  kind:
+    channel: Kanäle
+    movie: Filme
+    series: Serien
+    tv: TV
+  left: '{{.N}} weitere ausgelassen, die dieses Display nicht abspielen kann (4K, HDR, DTS oder Torrents)'
+  loading: Lese deine Add-ons…
+  noaddons: Füge in den Einstellungen ein Stremio-Add-on hinzu
+  noepisodes: Keine Folgen aufgeführt
+  norows: Deine Add-ons haben keine Kataloge; füge Cinemeta für Filme und Serien hinzu
+  nostreamaddon: Keines deiner Add-ons liefert dafür Streams; füge in den Einstellungen ein Stream-Add-on hinzu
+  nostreams: Kein Stream, den dieses Display abspielen kann
+  nothing: Nichts gefunden
+  play: Abspielen
+  row: '{{.Name}} · {{.Kind}}'
+  search: Filme und Serien suchen
+  season: 'Staffel {{.N}}'
+  setting:
+    addons:
+      _: Add-ons
+      help: Manifest-Adressen deiner Stremio-Add-ons, eine pro Zeile, in der Reihenfolge, in der sie gefragt werden; Cinemeta liefert Kataloge, ein Stream-Add-on etwas zum Abspielen
+  specials: Specials
+  starting: startet…
+  status:
+    _: Status
+    loading: Lese Add-ons…
+    noaddons: Keine Add-ons eingerichtet
+    ready: Bereit
+    unreachable: Add-ons nicht erreichbar
+  streams: Streams
+  unreachable: Deine Add-ons sind nicht erreichbar
 style:
   eink: E-Ink
   glass: Glas
