@@ -90,6 +90,7 @@ func New(o Options) *App {
 		Redraw: a.redraw,
 		Keep:   pictures,
 	})
+	o.Stremio.Asked.Listen(a.spoken)
 	return a
 }
 

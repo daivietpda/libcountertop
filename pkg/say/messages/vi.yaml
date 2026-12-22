@@ -101,6 +101,17 @@ actions:
       watch: (xem|mở) {channel}
       watch_service: (xem|mở) {channel} trên iptv
     unknown: Tôi không tìm thấy {{.Channel}} trên IPTV
+  stremio:
+    _: 'Mở phim Stremio'
+    ending: 'trên stremio'
+    failed: 'Không kết nối được các addon Stremio'
+    noaddons: 'Hãy thêm addon Stremio trên thiết bị này trước'
+    opening: 'Đang mở {{.Title}}'
+    sentence:
+      open: '(mở|xem|tìm) phim {title}'
+      open_service: '(mở|xem|tìm) {title} trên stremio'
+    unknown: 'Tôi không tìm thấy {{.Title}} trên Stremio'
+    which: 'Hãy nói tên phim'
   personal:
     _: Yêu cầu cá nhân
     reply:
@@ -3279,6 +3290,9 @@ voice:
       iptv:
         _: Xem IPTV
         help: Cho phép câu lệnh Home Assistant Assist mở một kênh IPTV
+      stremio:
+        _: 'Mở phim Stremio'
+        help: 'Cho phép câu lệnh Home Assistant Assist như "mở phim Dune" mở một phim lẻ hay phim bộ trong app Stremio'
       personal:
         _: Yêu cầu cá nhân
         help: Cho phép câu lệnh Home Assistant Assist như "lịch của tôi có gì" hoặc "thêm sữa vào danh sách của tôi" thực hiện cho người được nhận diện giọng nói

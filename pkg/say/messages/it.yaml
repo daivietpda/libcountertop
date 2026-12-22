@@ -101,6 +101,17 @@ actions:
       watch: (guarda|sintonizza) {channel}
       watch_service: (guarda|sintonizza) {channel} su iptv
     unknown: Non ho trovato {{.Channel}} su IPTV
+  stremio:
+    _: 'Apri un titolo Stremio'
+    ending: 'su stremio'
+    failed: 'Impossibile raggiungere gli addon Stremio'
+    noaddons: 'Aggiungi prima gli addon Stremio su questo dispositivo'
+    opening: 'Apro {{.Title}}'
+    sentence:
+      open: '(apri|guarda|cerca) [il|la] (film|serie) {title}'
+      open_service: '(apri|guarda|cerca) {title} su stremio'
+    unknown: 'Non ho trovato {{.Title}} su Stremio'
+    which: 'Di'' un titolo'
   personal:
     _: Richieste personali
     reply:
@@ -3280,6 +3291,9 @@ voice:
       iptv:
         _: Guarda IPTV
         help: Consente alle frasi di Home Assistant Assist di sintonizzare un canale IPTV
+      stremio:
+        _: 'Apri un titolo Stremio'
+        help: 'Permette a frasi di Home Assistant Assist come "apri il film Dune" di aprire un film o una serie nell''app Stremio'
       personal:
         _: Richieste personali
         help: Consente alle frasi di Home Assistant Assist come "cosa c'è nel mio calendario" o "aggiungi latte alla mia lista" di agire per la persona riconosciuta dalla voce

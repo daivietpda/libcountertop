@@ -101,6 +101,17 @@ actions:
       watch: (watch|put on) {channel}
       watch_service: (watch|put on) {channel} on iptv
     unknown: I couldn't find {{.Channel}} on IPTV
+  stremio:
+    _: 'Open a Stremio title'
+    ending: 'on stremio'
+    failed: 'Couldn''t reach the Stremio addons'
+    noaddons: 'Add Stremio addons on this device first'
+    opening: 'Opening {{.Title}}'
+    sentence:
+      open: '(open|watch|find) [the] (movie|film|show|series) {title}'
+      open_service: '(open|watch|find) {title} on stremio'
+    unknown: 'I couldn''t find {{.Title}} on Stremio'
+    which: 'Say a title'
   personal:
     _: Personal requests
     reply:
@@ -3294,6 +3305,9 @@ voice:
       iptv:
         _: Watch IPTV
         help: Lets Home Assistant Assist sentences put on an IPTV channel
+      stremio:
+        _: 'Open a Stremio title'
+        help: 'Lets Home Assistant Assist sentences like "open the movie Dune" open a film or series in the Stremio app'
       personal:
         _: Personal requests
         help: Lets Home Assistant Assist sentences like "what's on my calendar" or "add milk to my list" act for the person whose voice matched

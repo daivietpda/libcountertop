@@ -14,6 +14,7 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
+	"github.com/ygelfand/libcountertop/pkg/hook"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	setting "github.com/ygelfand/libcountertop/pkg/settings"
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
@@ -104,6 +105,9 @@ type shelf[T any] struct {
 }
 
 type Service struct {
+	// Asked is told when a spoken request asks to open a film or series.
+	Asked hook.Hook[Show]
+
 	o      Options
 	client Client
 	player *Player
@@ -351,35 +355,39 @@ func (s *Service) Search(query string) ([]Hit, bool, error) {
 		s,
 		func() map[string]*shelf[Hit] { return s.searches },
 		query,
-		func(ctx context.Context) ([]Hit, error) {
-			var asked []Row
-			for _, a := range s.Addons() {
-				for _, c := range a.Searches() {
-					asked = append(asked, Row{Addon: a, Catalog: c})
-				}
-			}
-			hits := make([]Hit, len(asked))
-			errs := make([]error, len(asked))
-			var wg sync.WaitGroup
-			for i, r := range asked {
-				wg.Go(func() {
-					items, err := s.client.Catalog(ctx, r.Addon, r.Catalog, 0, query)
-					hits[i], errs[i] = Hit{Row: r, Items: items}, err
-				})
-			}
-			wg.Wait()
-			var out []Hit
-			for _, h := range hits {
-				if len(h.Items) > 0 {
-					out = append(out, h)
-				}
-			}
-			if len(out) == 0 && len(asked) > 0 {
-				return nil, errors.Join(errs...)
-			}
-			return out, nil
-		},
+		func(ctx context.Context) ([]Hit, error) { return s.searchAll(ctx, query) },
 	)
+}
+
+// searchAll asks every catalog that searches at once, and keeps those that found something, in
+// the addons' order.
+func (s *Service) searchAll(ctx context.Context, query string) ([]Hit, error) {
+	var asked []Row
+	for _, a := range s.Addons() {
+		for _, c := range a.Searches() {
+			asked = append(asked, Row{Addon: a, Catalog: c})
+		}
+	}
+	hits := make([]Hit, len(asked))
+	errs := make([]error, len(asked))
+	var wg sync.WaitGroup
+	for i, r := range asked {
+		wg.Go(func() {
+			items, err := s.client.Catalog(ctx, r.Addon, r.Catalog, 0, query)
+			hits[i], errs[i] = Hit{Row: r, Items: items}, err
+		})
+	}
+	wg.Wait()
+	var out []Hit
+	for _, h := range hits {
+		if len(h.Items) > 0 {
+			out = append(out, h)
+		}
+	}
+	if len(out) == 0 && len(asked) > 0 {
+		return nil, errors.Join(errs...)
+	}
+	return out, nil
 }
 
 // Meta is an item's metadata from the first addon that serves it; an item no addon describes
