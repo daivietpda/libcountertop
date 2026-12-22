@@ -33,11 +33,24 @@ type Options struct {
 	Redraw  func()
 }
 
-type Page struct{ name string }
+// signWait keeps a page up while a sign-in code waits, since the code runs out after five
+// minutes and the person reads it off the display.
+const signWait = 6 * time.Minute
+
+type Page struct {
+	name string
+	// signing reports a sign-in waiting for its code to be typed.
+	signing func() bool
+}
 
 func (*Page) Covers() bool { return true }
 
-func (*Page) Timeout() time.Duration { return shell.AppTimeout }
+func (p *Page) Timeout() time.Duration {
+	if p.signing != nil && p.signing() {
+		return signWait
+	}
+	return shell.AppTimeout
+}
 
 type App struct {
 	o        Options
@@ -59,9 +72,9 @@ type App struct {
 func New(o Options) *App {
 	a := &App{
 		o:       o,
-		home:    &Page{"home"},
-		title:   &Page{"title"},
-		sources: &Page{"streams"},
+		home:    &Page{name: "home", signing: o.Stremio.Signing},
+		title:   &Page{name: "title", signing: o.Stremio.Signing},
+		sources: &Page{name: "streams", signing: o.Stremio.Signing},
 		season:  -1,
 	}
 	a.pictures = covers.New(covers.Options{
