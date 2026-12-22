@@ -2787,6 +2787,14 @@ style:
   standard: Standard
   terminal: Terminal
   title: Style
+subtitles:
+  lang:
+    eng: English
+    vie: Vietnamese
+  none: No subtitles
+  off: Off
+  reading: Loading subtitles…
+  title: Subtitles
 sync:
   busy: '{{.Peer}} is busy'
   cancelled: Sync cancelled
