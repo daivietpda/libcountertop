@@ -45,8 +45,9 @@ type Options struct {
 }
 
 type Frame struct {
-	Data []byte
-	At   time.Duration
+	Data  []byte
+	Units [][]byte
+	At    time.Duration
 }
 
 type Stream struct {
@@ -1276,7 +1277,7 @@ func (s *Stream) picture(at time.Duration, au [][]byte) {
 		return
 	}
 	select {
-	case s.frames <- Frame{Data: data, At: at}:
+	case s.frames <- Frame{Data: data, Units: au, At: at}:
 		s.keyed = true
 	case <-s.done:
 	}

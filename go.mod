@@ -6,9 +6,11 @@ require (
 	charm.land/huh/v2 v2.0.3
 	charm.land/lipgloss/v2 v2.0.1
 	filippo.io/cpace v0.0.0-20210101143347-24d601e2e469
+	github.com/Eyevinn/go-608 v0.9.0
 	github.com/Sendspin/sendspin-go v1.8.2
 	github.com/abema/go-mp4 v1.7.4
 	github.com/antzucaro/matchr v0.0.0-20221106193745-7bed6ef61ef9
+	github.com/asticode/go-astisub v0.45.0
 	github.com/asticode/go-astits v1.17.0
 	github.com/at-wat/ebml-go v0.19.4
 	github.com/beevik/ntp v1.5.0
@@ -17,6 +19,7 @@ require (
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/dop251/goja v0.0.0-20260311135729-065cd970411c
 	github.com/gen2brain/aac v0.2.1
+	github.com/gen2brain/demux v0.1.2
 	github.com/gen2brain/jpegn v0.6.2
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-gui-org/go-glyph v1.29.3
@@ -67,6 +70,7 @@ require (
 require (
 	charm.land/bubbles/v2 v2.0.0 // indirect
 	charm.land/bubbletea/v2 v2.0.2 // indirect
+	github.com/Eyevinn/mp4ff v0.55.0 // indirect
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/alecthomas/chroma/v2 v2.27.0 // indirect
 	github.com/asticode/go-astikit v0.30.0 // indirect
@@ -86,7 +90,6 @@ require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/flynn/noise v1.1.0 // indirect
-	github.com/gen2brain/demux v0.1.2 // indirect
 	github.com/go-pdf/fpdf v0.9.0 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect

@@ -51,6 +51,8 @@ type Renderer struct {
 	nearby  nearby
 	guide   guiding
 	large   largeCover
+
+	captionTimer captionTimer
 }
 
 func New(o Dependencies) *Renderer { return &Renderer{options: o, kit: o.UI.Toolkit} }

@@ -2778,6 +2778,12 @@ style:
   standard: Standard
   terminal: Terminale
   title: Stile
+subtitles:
+  closed: Sottotitoli (CC)
+  none: Nessun sottotitolo
+  off: Disattivati
+  reading: Caricamento sottotitoli…
+  title: Sottotitoli
 sync:
   busy: '{{.Peer}} è occupato'
   cancelled: Sincronizzazione annullata

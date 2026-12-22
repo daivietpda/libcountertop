@@ -2776,6 +2776,12 @@ style:
   standard: Standard
   terminal: Terminal
   title: Stil
+subtitles:
+  closed: Untertitel (CC)
+  none: Keine Untertitel
+  off: Aus
+  reading: Untertitel werden geladen…
+  title: Untertitel
 sync:
   busy: '{{.Peer}} ist beschäftigt'
   cancelled: Sync abgebrochen

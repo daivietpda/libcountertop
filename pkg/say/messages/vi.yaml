@@ -2778,6 +2778,12 @@ style:
   standard: Tiêu chuẩn
   terminal: Terminal
   title: Kiểu
+subtitles:
+  closed: Phụ đề (CC)
+  none: Không có phụ đề
+  off: Tắt
+  reading: Đang tải phụ đề…
+  title: Phụ đề
 sync:
   busy: '{{.Peer}} đang bận'
   cancelled: Đã hủy đồng bộ

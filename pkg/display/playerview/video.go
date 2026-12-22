@@ -99,6 +99,9 @@ func (pv *Renderer) Video(w *gogui.Window, p *videoplayer.Page) gogui.View {
 	if look.Times > 1 {
 		layers = append(layers, pv.fast(look.Times))
 	}
+	if line := pv.captionLine(w, look.Controls, vw, vh, look.Shown); line != nil {
+		layers = append(layers, line)
+	}
 	for _, layer := range pv.options.VideoLayers {
 		if v := layer(w, vw, vh, look.Shown); v != nil {
 			layers = append(layers, v)
@@ -586,6 +589,9 @@ func (pv *Renderer) videoTransport(
 			pv.options.Shell.Remove(p)
 		}})
 	}
+	if cc, ok := captionControl(c); ok {
+		shown = append(shown, cc)
+	}
 	if pv.shrinks(p) {
 		shown = append(shown, videoControl{
 			glyph: gogui.IconCompress,
@@ -617,6 +623,7 @@ func (pv *Renderer) videoTransport(
 
 type videoControl struct {
 	glyph    string
+	family   string
 	do       func()
 	primary  bool
 	disabled bool
@@ -638,6 +645,9 @@ func (pv *Renderer) videoButton(
 	t := gogui.CurrentTheme()
 	st, fill := t.TextStyleIconLarge, gogui.Color{R: 0x2a, G: 0x2a, B: 0x2a, A: 0xff}
 	st.Color, st.Size = videoInk, b.size()*scale
+	if b.family != "" {
+		st.Family = b.family
+	}
 	if b.primary {
 		fill = t.Cfg.ColorAccent
 		st.Color = t.Cfg.ColorBackground

@@ -2791,6 +2791,12 @@ style:
   standard: Standard
   terminal: Terminal
   title: Style
+subtitles:
+  closed: Closed captions
+  none: No subtitles
+  off: Off
+  reading: Loading subtitles…
+  title: Subtitles
 sync:
   busy: '{{.Peer}} is busy'
   cancelled: Sync cancelled

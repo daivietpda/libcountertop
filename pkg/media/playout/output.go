@@ -19,6 +19,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	"github.com/ygelfand/libcountertop/pkg/media/pcm"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
+	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
@@ -883,6 +884,18 @@ func (c *card) Cast() (castto.Handoff, bool) {
 	pic, pictured := c.p.src.(playback.Pictures)
 	return castto.Handoff{Media: m, At: at, Pictured: pictured && pic.Pictured()}, ok
 }
+func (c *card) Captions() (subtitles.Playing, bool) {
+	src, ok := c.p.src.(interface {
+		Captions() (*subtitles.Captions, string)
+	})
+	if !ok {
+		return subtitles.Playing{}, false
+	}
+	captions, key := src.Captions()
+	at, _ := c.o.Position(c.p.src)
+	return subtitles.Playing{Captions: captions, Key: key, At: at}, true
+}
+
 func (c *card) Playback() any { return c.o }
 
 func (c *card) Play()  { c.p.src.Play() }

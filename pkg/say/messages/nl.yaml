@@ -2776,6 +2776,12 @@ style:
   standard: Standaard
   terminal: Terminal
   title: Stijl
+subtitles:
+  closed: Ondertiteling (CC)
+  none: Geen ondertiteling
+  off: Uit
+  reading: Ondertiteling laden…
+  title: Ondertiteling
 sync:
   busy: '{{.Peer}} is bezet'
   cancelled: Synchronisatie geannuleerd
