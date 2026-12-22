@@ -170,6 +170,8 @@ func (t *track) begin(ctx context.Context) error {
 	length := time.Duration(t.media.Duration * float64(time.Second))
 	if m, ok := dec.(*matroska); ok && m.demux.Duration() > 0 {
 		length = m.demux.Duration()
+		// Say how long a Matroska file is, as mp4, avi and HLS do, so it gets a seek bar.
+		t.length.Store(int64(length))
 	}
 	s.window(length)
 	if t.at > 0 {
