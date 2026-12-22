@@ -2784,6 +2784,9 @@ stream:
   media: 媒體
   voice: 語音
 stremio:
+  remaining: '剩餘 {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: '繼續觀看'
   account:
     _: 'Stremio 帳號'
     again: '取得新代碼'

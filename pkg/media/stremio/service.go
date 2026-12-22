@@ -122,6 +122,8 @@ func New(o Options) *Service {
 		player: NewPlayer(o.Player),
 	}
 	s.player.onEnd = s.playNext
+	s.player.onKeep = s.keep
+	s.restoreWatching()
 	s.knobs = &setting.Controls[schema.Stremio]{
 		Table:  NewTable(),
 		Device: o.Device,
