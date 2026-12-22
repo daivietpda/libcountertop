@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActionIcon, Badge, Collapse, Divider, Group, Loader, Paper, Stack, Switch, Text, TextInput } from "@mantine/core";
-import { IconChevronDown, IconChevronRight, IconSearch, IconStar, IconStarFilled } from "@tabler/icons-react";
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconChevronDown,
+  IconChevronRight,
+  IconSearch,
+  IconStar,
+  IconStarFilled,
+} from "@tabler/icons-react";
 import { api, SignedOut, type IPTVChannel, type IPTVNode } from "./api";
+import { moved } from "./AppGroups";
 import { notifications } from "./notify";
 
 const typing = 300;
@@ -85,7 +94,7 @@ export function IPTVCategories({ onSignedOut }: { onSignedOut: (e: unknown) => v
 
   return (
     <Stack gap="lg">
-      <Stack gap={6}>
+      <Stack gap={6} id="b-iptv-categories">
         <Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={0.6} px={4}>
           Live TV categories
         </Text>
@@ -147,8 +156,18 @@ function Favorites({ pick, fail }: { pick: IPTVNode; fail: (e: Error) => void })
     api.setIPTVFavorite(c.id, !c.favorite).catch(fail);
   };
 
+  const favorites = (channels ?? []).filter((c) => c.favorite);
+  const arranging = query.trim() === "" && favorites.length > 1;
+  const move = (c: IPTVChannel, by: number) => {
+    const at = favorites.findIndex((f) => f.id === c.id);
+    if (!channels || at < 0 || at + by < 0 || at + by >= favorites.length) return;
+    const next = moved(favorites, at, by);
+    setChannels([...next, ...channels.filter((x) => !x.favorite)]);
+    api.arrangeIPTVFavorites(next.map((x) => x.id)).catch(fail);
+  };
+
   return (
-    <Stack gap={6}>
+    <Stack gap={6} id="b-iptv-favorites">
       <Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={0.6} px={4}>
         Favorites
       </Text>
@@ -175,9 +194,31 @@ function Favorites({ pick, fail }: { pick: IPTVNode; fail: (e: Error) => void })
                 <Text size="sm" truncate>
                   {c.name}
                 </Text>
-                <ActionIcon variant="subtle" color={c.favorite ? "yellow" : "gray"} onClick={() => star(c)}>
-                  {c.favorite ? <IconStarFilled size={18} /> : <IconStar size={18} />}
-                </ActionIcon>
+                <Group gap={2} wrap="nowrap">
+                  {arranging && c.favorite && (
+                    <>
+                      <ActionIcon
+                        variant="subtle"
+                        onClick={() => move(c, -1)}
+                        disabled={favorites[0]?.id === c.id}
+                        aria-label="Move up"
+                      >
+                        <IconArrowUp size={16} />
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="subtle"
+                        onClick={() => move(c, 1)}
+                        disabled={favorites[favorites.length - 1]?.id === c.id}
+                        aria-label="Move down"
+                      >
+                        <IconArrowDown size={16} />
+                      </ActionIcon>
+                    </>
+                  )}
+                  <ActionIcon variant="subtle" color={c.favorite ? "yellow" : "gray"} onClick={() => star(c)}>
+                    {c.favorite ? <IconStarFilled size={18} /> : <IconStar size={18} />}
+                  </ActionIcon>
+                </Group>
               </Group>
             </div>
           ))

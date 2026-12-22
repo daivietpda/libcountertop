@@ -314,6 +314,8 @@ export const api = {
     call<{ channels: IPTVChannel[]; more: number }>("/iptv/channels?q=" + encodeURIComponent(q), { signal }),
   setIPTVFavorite: (id: number, on: boolean) =>
     call<void>(`/iptv/favorites/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) }),
+  arrangeIPTVFavorites: (ids: number[]) =>
+    call<void>("/iptv/favorites", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) }),
   timers: () => call<TimersView>("/timers/"),
   startTimer: (name: string, seconds: number) => post("/timers/", { name, seconds }),
   pauseTimer: (id: string) => post(`/timers/${encodeURIComponent(id)}/pause`),

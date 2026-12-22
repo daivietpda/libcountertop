@@ -52,7 +52,7 @@ export function DockEditor({
   const free = apps.filter((a) => !dock.includes(a.id));
 
   return (
-    <Paper withBorder p="md">
+    <Paper withBorder p="md" id="b-dock">
       <Stack gap="sm">
         <div>
           <Text fw={600}>Dock</Text>

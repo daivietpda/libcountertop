@@ -49,7 +49,8 @@ type Player[P Speaker] struct {
 	volume Volume
 	notify func()
 
-	speaking atomic.Bool
+	speaking  atomic.Bool
+	announced atomic.Pointer[sound.Claim]
 
 	owner *ownership.Owner[nowplaying.Source]
 	queue *queue[P]
@@ -185,12 +186,14 @@ func (p *Player[P]) announce(url string) {
 		spk.PlayVoice(make([]int16, upsample.VoiceRate*pcm.Tail/1000))
 		return nil
 	})
+	p.announced.Store(claim)
 
 	safe.Go("announce", func() {
 		<-claim.Done()
+		p.announced.CompareAndSwap(claim, nil)
 		p.Sounding(false)
 
-		if err := claim.Err(); err != nil {
+		if err := claim.Err(); err != nil && !claim.Stopped() {
 			slog.Error("playing the announcement failed", "url", url, "err", err)
 		}
 	})
@@ -345,6 +348,7 @@ func (p *Player[P]) Unpause() {
 }
 
 func (p *Player[P]) Stop() {
+	p.sound.Cancel(p.announced.Swap(nil))
 	p.stream.Stop()
 	if s := p.external(); s != nil {
 		s.Stop()

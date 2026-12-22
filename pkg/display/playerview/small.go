@@ -23,6 +23,22 @@ func (pv *Renderer) shrinks(p *videoplayer.Page) bool {
 	return p.Shrinks() && pv.pictureSize() > 0
 }
 
+func (pv *Renderer) shrink(p *videoplayer.Page, vw, vh int) {
+	s := videoplayer.SmallWindowState{ScreenW: vw, ScreenH: vh, Percent: pv.pictureSize()}
+	if pv.options.PicturePlace != nil {
+		s.Place = pv.options.PicturePlace()
+	}
+	p.ShrinkInto(s)
+}
+
+func (pv *Renderer) dropped(p *videoplayer.Page) {
+	s, small := p.SmallWindowState()
+	if !small || s.Place == nil || pv.options.PicturePlaced == nil {
+		return
+	}
+	pv.options.PicturePlaced(*s.Place)
+}
+
 func (pv *Renderer) Small(w *gogui.Window) gogui.View {
 	p, ok := pv.options.Shell.Floating().(*videoplayer.Page)
 	if !ok {
@@ -65,6 +81,9 @@ func (pv *Renderer) Small(w *gogui.Window) gogui.View {
 					p.StartWindowDrag(ev.CentroidX, ev.CentroidY)
 				default:
 					p.DragWindow(ev.CentroidX, ev.CentroidY)
+					if ev.GesturePhase == gogui.GesturePhaseEnded {
+						pv.dropped(p)
+					}
 				}
 				e.Consume()
 				e.Window.InvalidateLayout()
@@ -86,7 +105,7 @@ func (pv *Renderer) smallControls(p *videoplayer.Page, look videoplayer.Look) go
 			if now.Playing && !now.Paused {
 				b = videoControl{glyph: gogui.IconPause, do: c.Pause, primary: true}
 			}
-			middle = append(middle, pv.videoButton("video-small-play", b, p))
+			middle = append(middle, pv.videoButton("video-small-play", b, p, 1))
 		}
 	}
 	return gogui.Column(gogui.ContainerCfg{

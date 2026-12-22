@@ -270,8 +270,9 @@ var Shared = Coverage{
 		"Radio.Favorites": "starred on the radio screen",
 		"Radio.Last":      "the station last tuned, written by the radio itself",
 
-		"Calendar.View":   "the view last shown, written by the calendar app itself",
-		"Radio.LastTitle": "the same",
+		"Calendar.View":      "the view last shown, written by the calendar app itself",
+		"Media.PicturePlace": "where the small video window was last dropped, written by the player itself",
+		"Radio.LastTitle":    "the same",
 
 		"TV.Favorites": "starred in the TV app and on its Favorites page",
 

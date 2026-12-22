@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/ygelfand/libcountertop/pkg/display/geometry"
+	config "github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
 
 const (
@@ -15,6 +16,7 @@ type small struct {
 	move    func(geometry.Rect)
 	on      bool
 	at      geometry.Rect
+	place   *config.PicturePlace
 	from    geometry.Rect
 	grabX   float32
 	grabY   float32
@@ -23,7 +25,7 @@ type small struct {
 }
 
 type SmallWindowState struct {
-	At               geometry.Rect
+	Place            *config.PicturePlace
 	ScreenW, ScreenH int
 	Percent          int
 }
@@ -32,12 +34,12 @@ func (p *Page) SmallWindowState() (SmallWindowState, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	s := p.small
-	return SmallWindowState{At: s.at, ScreenW: s.vw, ScreenH: s.vh, Percent: s.percent}, s.on
+	return SmallWindowState{Place: s.place, ScreenW: s.vw, ScreenH: s.vh, Percent: s.percent}, s.on
 }
 
 func (p *Page) ShrinkInto(s SmallWindowState) {
 	p.mu.Lock()
-	p.small.at = s.At
+	p.small.place = s.Place
 	p.mu.Unlock()
 	p.Shrink(s.ScreenW, s.ScreenH, s.Percent)
 }
@@ -147,7 +149,7 @@ func (p *Page) DragWindow(x, y float32) {
 	at.X += int(x - p.small.grabX)
 	at.Y += int(y - p.small.grabY)
 	at = inside(at, p.small.vw, p.small.vh)
-	p.small.at = at
+	p.small.at, p.small.place = at, placeOf(at, p.small.vw, p.small.vh)
 	move := p.small.move
 	p.mu.Unlock()
 	move(at)
@@ -177,15 +179,27 @@ func (p *Page) fitSmall(vw, vh int) geometry.Rect {
 	if h > vh/2 {
 		w, h = w*(vh/2)/h, vh/2
 	}
-	at := p.small.at
-	if at.W == 0 || at.H == 0 {
+	at := geometry.Rect{W: w, H: h}
+	if place := p.small.place; place != nil {
+		at.X = int(place.X * float64(max(vw-w, 0)))
+		at.Y = int(place.Y * float64(max(vh-h, 0)))
+	} else {
 		inset := int(float64(long) * smallInset)
 		at.X, at.Y = vw-w-inset, vh-h-inset
 	}
-	at.W, at.H = w, h
 	at = inside(at, vw, vh)
 	p.small.at, p.small.vw, p.small.vh = at, vw, vh
 	return at
+}
+
+func placeOf(at geometry.Rect, vw, vh int) *config.PicturePlace {
+	share := func(n, room int) float64 {
+		if room <= 0 {
+			return 0
+		}
+		return float64(n) / float64(room)
+	}
+	return &config.PicturePlace{X: share(at.X, vw-at.W), Y: share(at.Y, vh-at.H)}
 }
 
 func inside(at geometry.Rect, vw, vh int) geometry.Rect {

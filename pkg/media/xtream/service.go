@@ -77,6 +77,8 @@ type Service struct {
 	showKinds  *shelf[Category]
 	shows      map[string]*shelf[Show]
 	showInfo   map[int64]*shelf[ShowDetails]
+	air        *onAir
+	chosen     *Channel
 }
 
 func New(o Options) *Service {
@@ -214,6 +216,7 @@ func (s *Service) forget() {
 	s.mu.Lock()
 	s.generation++
 	s.status, s.problem, s.client, s.account = NoAccount, nil, nil, Account{}
+	s.chosen = nil
 	s.clear()
 	s.mu.Unlock()
 	s.redraw()
@@ -446,7 +449,11 @@ func (s *Service) Play(ch Channel) error {
 	if err != nil {
 		return err
 	}
-	return s.player.Play(c, ch)
+	if err := s.player.Play(c, ch); err != nil {
+		return err
+	}
+	s.tune(ch)
+	return nil
 }
 
 func load[T any](
@@ -475,6 +482,7 @@ func load[T any](
 				slog.Warn("iptv load", "err", err)
 			}
 			s.redraw()
+			s.retitle(false)
 		})
 	}
 	return items, loaded, err

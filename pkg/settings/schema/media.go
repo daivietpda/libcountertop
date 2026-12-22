@@ -14,7 +14,13 @@ type Media struct {
 	Autoplay   bool          `json:"autoplay"`
 	TV         TVService     `json:"tv"`
 
-	PictureSize int `json:"picture_size"`
+	PictureSize  int           `json:"picture_size"`
+	PicturePlace *PicturePlace `json:"picture_place,omitempty"`
+}
+
+type PicturePlace struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
 }
 
 const (

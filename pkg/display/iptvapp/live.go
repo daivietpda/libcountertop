@@ -46,8 +46,14 @@ func (a *App) guide(w *gogui.Window) gogui.View {
 	default:
 		grid := guide.Grid{ID: "iptv-guide", UI: a.o.UI, Clock: a.clock}
 		now := time.Now()
+		watch := func(c xtream.Channel) {
+			a.mu.Lock()
+			a.lineup = chans
+			a.mu.Unlock()
+			a.start(xtream.ChannelKey(c), func() error { return a.o.IPTV.Play(c) })
+		}
 		body = grid.View(w, len(chans), widgets.PageWidth(w), func(i int, l guide.Lanes) guide.Row {
-			return a.row(w, chans[i], shared, l, now)
+			return a.row(w, chans[i], shared, l, now, watch)
 		})
 	}
 	return a.spinning(w, head, body)
@@ -166,6 +172,7 @@ func (a *App) row(
 	shared string,
 	l guide.Lanes,
 	now time.Time,
+	watch func(xtream.Channel),
 ) guide.Row {
 	key := strconv.FormatInt(c.ID, 10)
 	name := xtream.Shown(c.Name, shared)
@@ -185,7 +192,7 @@ func (a *App) row(
 		})}
 	}
 	tap := func(e gogui.EventCtx) {
-		a.start(xtream.ChannelKey(c), func() error { return a.o.IPTV.Play(c) })
+		watch(c)
 		e.Consume()
 	}
 	lane := a.o.UI.Toolkit.Pressable(gogui.Row, gogui.ContainerCfg{

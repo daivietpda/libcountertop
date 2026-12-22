@@ -351,9 +351,11 @@
       this.ms = ms;
       this.type = type;
       this.id = ++laneCount;
-      this.mode = "segments";
+      this._mode = "segments";
       this.updating = false;
-      this.timestampOffset = 0;
+      this._offset = 0;
+      this.groupStart = null;
+      this.groupEnd = 0;
       this.appendWindowStart = 0;
       this.appendWindowEnd = Infinity;
       this.ranges = [];
@@ -365,6 +367,19 @@
       order({ op: "add", lane: this.id, type });
     }
     get buffered() { return timeRanges(this.ranges); }
+    get mode() { return this._mode; }
+    set mode(m) {
+      if (m !== "segments" && m !== "sequence") throw new TypeError("mode");
+      if (this.updating) throw new DOMException("busy", "InvalidStateError");
+      if (m === "sequence") this.groupStart = this.groupEnd;
+      this._mode = m;
+    }
+    get timestampOffset() { return this._offset; }
+    set timestampOffset(v) {
+      if (this.updating) throw new DOMException("busy", "InvalidStateError");
+      if (this._mode === "sequence") this.groupStart = v;
+      this._offset = v;
+    }
     begin() {
       if (this.updating || this.ms.readyState === "closed") throw new DOMException("busy", "InvalidStateError");
       if (this.ms.readyState === "ended") { this.ms.readyState = "open"; this.ms.emit("sourceopen"); }
@@ -379,7 +394,10 @@
         ? new Uint8Array(data)
         : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       const seq = this.begin();
-      append({ op: "append", lane: this.id, seq, offset: this.timestampOffset }, bytes);
+      append({
+        op: "append", lane: this.id, seq, offset: this._offset, mode: this._mode,
+        groupStart: this.groupStart, groupEnd: this.groupEnd,
+      }, bytes);
     }
     remove(start, end) {
       const seq = this.begin();
@@ -387,6 +405,7 @@
     }
     abort() {
       order({ op: "abort", lane: this.id });
+      if (this._mode === "sequence") this.groupStart = this.groupEnd;
       if (!this.updating) return;
       this.updating = false;
       this.seq = 0;
@@ -397,6 +416,11 @@
     done(r) {
       if (r.seq !== this.seq || !this.updating) return;
       this.ranges = r.buffered || [];
+      if (r.timing) {
+        this._offset = r.timing.offset;
+        this.groupStart = r.timing.groupStart;
+        this.groupEnd = r.timing.groupEnd;
+      }
       this.updating = false;
       if (r.message) {
         this.emit("error");

@@ -32,6 +32,19 @@ func (kit *Toolkit) SeekBar(cfg gogui.SliderCfg, marks []style.Span) gogui.View 
 	return gogui.Slider(cfg)
 }
 
+func (kit *Toolkit) WaveformBar(
+	cfg gogui.SliderCfg,
+	bins []float32,
+	ahead gogui.Color,
+) gogui.View {
+	cfg.Look = style.Waveform(bins, cfg.Height, ahead)
+	if cfg.Disabled {
+		at := min(max(cfg.Value/cfg.Max, 0), 1)
+		return cfg.Look(gogui.SliderLookState{Pct: at}).Track
+	}
+	return gogui.Slider(cfg)
+}
+
 func (kit *Toolkit) KeyButton(
 	id, glyph string,
 	st gogui.TextStyle,

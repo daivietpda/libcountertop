@@ -86,23 +86,46 @@ func TestWatchingPicksThePanelItWasSaidTo(t *testing.T) {
 		Options{Self: self, Settings: &memory{tv: schema.TV{Default: "media_player.yttv_den"}}},
 	)
 
-	if tv, reply := g.target(tvs, ""); reply != "" || tv.Entity != "media_player.yttv_kitchen" {
+	if tv, reply := g.target(tvs); reply != "" || tv.Entity != "media_player.yttv_kitchen" {
 		t.Errorf("unnamed on a panel chose %q (%q), want the panel", tv.Entity, reply)
-	}
-	if tv, reply := g.target(tvs, "den"); reply != "" || tv.Entity != "media_player.yttv_den" {
-		t.Errorf("named den chose %q (%q)", tv.Entity, reply)
-	}
-	if _, reply := g.target(tvs, "garage"); reply == "" {
-		t.Error("an unknown device was accepted")
 	}
 
 	elsewhere := New(Options{Settings: &memory{tv: schema.TV{Default: "media_player.yttv_den"}}})
-	if tv, reply := elsewhere.target(tvs, ""); reply != "" || tv.Entity != "media_player.yttv_den" {
+	if tv, reply := elsewhere.target(tvs); reply != "" || tv.Entity != "media_player.yttv_den" {
 		t.Errorf("unnamed off a panel chose %q (%q), want the default", tv.Entity, reply)
 	}
-	if _, reply := New(Options{Settings: &memory{}}).target(tvs, ""); reply == "" {
+	if _, reply := New(Options{Settings: &memory{}}).target(tvs); reply == "" {
 		t.Error("no panel and no default still chose a device")
 	}
+}
+
+func TestASentenceNamingSomethingThatIsNotATVIsLeftForOthers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ha := &fakeHA{pages: map[string]string{
+			"0": `{"version":1,"next":null,"channels":[{"name":"NDR 2","video":"abc"}],` +
+				`"tvs":[{"entity_id":"media_player.yttv_den","name":"Den"}]}`,
+		}}
+		g := New(Options{HA: ha, Settings: &memory{}})
+		g.fetch()
+		for _, channel := range []string{"NDR 2", "Nordseewelle"} {
+			call, err := esphome.NewCall(
+				map[string]any{"operation": "watch", "channel": channel, "device": "Radio"},
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reply, err := g.VoiceAction(nil).Run(call)
+			if err != nil || reply != "" {
+				t.Errorf("%s on the radio answered %q, %v", channel, reply, err)
+			}
+		}
+		synctest.Wait()
+		ha.mu.Lock()
+		defer ha.mu.Unlock()
+		if len(ha.performed) != 0 {
+			t.Errorf("cast %v", ha.performed)
+		}
+	})
 }
 
 func TestWatchCastsTheChannelToTheNamedDevice(t *testing.T) {

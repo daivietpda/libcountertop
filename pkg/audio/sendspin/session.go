@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Sendspin/sendspin-go/pkg/protocol"
@@ -35,6 +36,10 @@ type Session struct {
 
 	dec    decoder
 	chunks int
+
+	offset atomic.Bool
+	early  []earlyChunk
+	held   int
 
 	lastTS int64
 	opened bool
@@ -228,6 +233,7 @@ func (s *Session) cleared() {
 			drained++
 		default:
 			slog.Debug("sendspin clear", "undecoded", drained, "queued_ms", s.out.QueuedMs())
+			s.forgetEarly()
 			s.out.Flush()
 			return
 		}
@@ -309,6 +315,11 @@ func (s *Session) heard(chunk protocol.AudioChunk) {
 	if len(pcm) == 0 {
 		return
 	}
+	if !s.offset.Load() {
+		s.hold(chunk.Timestamp, pcm)
+		return
+	}
+	s.release()
 	s.out.Write(chunk.Timestamp, pcm)
 
 	if s.opened {
@@ -334,6 +345,33 @@ func (s *Session) heard(chunk protocol.AudioChunk) {
 			"corrected", corrected)
 	}
 }
+
+type earlyChunk struct {
+	at  int64
+	pcm []int16
+}
+
+func (s *Session) hold(at int64, pcm []int16) {
+	if s.held+len(pcm) > bufferSeconds*Rate*Channels {
+		return
+	}
+	s.early = append(s.early, earlyChunk{at: at, pcm: slices.Clone(pcm)})
+	s.held += len(pcm)
+}
+
+func (s *Session) release() {
+	if len(s.early) == 0 {
+		return
+	}
+	slog.Debug("sendspin audio held until the clock synced",
+		"chunks", len(s.early), "ms", int64(s.held/Channels)*1000/Rate)
+	for _, c := range s.early {
+		s.out.Write(c.at, c.pcm)
+	}
+	s.forgetEarly()
+}
+
+func (s *Session) forgetEarly() { s.early, s.held = nil, 0 }
 
 func (s *Session) told(cmd protocol.PlayerCommand) {
 	switch cmd.Command {
@@ -420,6 +458,7 @@ drain:
 		best.ServerTransmitted,
 		arrived,
 	)
+	s.offset.Store(true)
 }
 
 func (s *Session) finish() {

@@ -162,7 +162,6 @@ actions:
     _: YouTube TV schauen
     channel: Nenne einen Sender oder eine Sendung
     ending: auf youtube tv
-    device: Es gibt kein Gerät namens {{.Device}}
     here:
       _: '{{.Show}} auf {{.Channel}} wird abgespielt'
       channel: '{{.Channel}} wird abgespielt'
@@ -2354,6 +2353,11 @@ place:
 player:
   ad: Werbung
   ad_clip: Werbung {{.Clip}} von {{.Clips}}
+  cast_failed: Nicht gestartet
+  cast_none: Keine Geräte gefunden
+  cast: Streamen
+  cast_idle: Es wird nichts abgespielt
+  cast_to: Streamen auf
   full: Voller Player
   live: LIVE
   lyrics: Songtext

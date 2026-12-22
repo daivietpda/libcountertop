@@ -1,6 +1,7 @@
 package mediaplayer
 
 import (
+	"context"
 	"encoding/binary"
 	"net/http"
 	"net/http/httptest"
@@ -45,6 +46,64 @@ func announcementWAV() []byte {
 		binary.LittleEndian.PutUint16(b[i:], 1000)
 	}
 	return b
+}
+
+func TestStopEndsAnAnnouncementThatIsPlaying(t *testing.T) {
+	requested := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		close(requested)
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	spk := &announcementSink{}
+	d := sound.NewDriver(spk)
+	defer d.Silence()
+	p := New(Options[*announcementSink]{
+		Media: spk, Sound: d, Rate: 48000, Channels: 2, Volume: volume{},
+	})
+
+	p.command(esphome.MediaCommand{HasMediaURL: true, MediaURL: srv.URL, Announcement: true})
+	select {
+	case <-requested:
+	case <-time.After(3 * time.Second):
+		t.Fatal("the announcement was not fetched")
+	}
+	if p.state() != esphome.MediaPlayerPlaying {
+		t.Fatal("the player is not playing the announcement")
+	}
+
+	p.command(esphome.MediaCommand{HasCommand: true, Command: esphome.MediaPlayerStop})
+	deadline := time.Now().Add(3 * time.Second)
+	for d.Busy() || p.speaking.Load() {
+		if time.Now().After(deadline) {
+			t.Fatal("the announcement kept playing after stop")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if p.state() != esphome.MediaPlayerIdle {
+		t.Errorf("state %v after stop, want idle", p.state())
+	}
+	if p.announced.Load() != nil {
+		t.Error("the stopped announcement is still kept")
+	}
+}
+
+func TestStopLeavesAnotherClaimAlone(t *testing.T) {
+	spk := &announcementSink{}
+	d := sound.NewDriver(spk)
+	defer d.Silence()
+	p := New(Options[*announcementSink]{
+		Media: spk, Sound: d, Rate: 48000, Channels: 2, Volume: volume{},
+	})
+	ringing := d.Claim("alarm", func(ctx context.Context, _ *announcementSink) error {
+		<-ctx.Done()
+		return nil
+	})
+
+	p.command(esphome.MediaCommand{HasCommand: true, Command: esphome.MediaPlayerStop})
+	if ringing.Stopped() || !d.Busy() {
+		t.Error("stop ended a sound the media player did not start")
+	}
 }
 
 func TestMediaAnnouncementUsesDuckingForSuccessFetchErrorAndCancellation(t *testing.T) {

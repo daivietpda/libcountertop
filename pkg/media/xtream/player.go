@@ -49,15 +49,19 @@ func MovieKey(m Movie) string { return "movie:" + strconv.FormatInt(m.ID, 10) }
 func EpisodeKey(e Episode) string { return "episode:" + e.ID }
 
 func (p *Player) Play(c *Client, ch Channel) error {
+	return p.load(ChannelKey(ch), liveMedia(c, ch, titled(ch.Name, "", ch.Logo)))
+}
+
+func liveMedia(c *Client, ch Channel, md cast.Metadata) cast.Media {
 	url := c.LiveURL(ch.ID)
-	return p.load(ChannelKey(ch), cast.Media{
+	return cast.Media{
 		ContentID:   url,
 		ContentURL:  url,
 		ContentType: liveType,
 		StreamType:  "LIVE",
 		Live:        true,
-		Metadata:    titled(ch.Name, "", ch.Logo),
-	})
+		Metadata:    md,
+	}
 }
 
 func (p *Player) PlayMovie(c *Client, m Movie, length time.Duration) error {
@@ -112,6 +116,7 @@ func (p *Player) load(key string, media cast.Media) error {
 	if before != nil {
 		before.cancel()
 	}
+	player.Describe(nil)
 	if err := player.Load(media, 0, true); err != nil {
 		p.end(now)
 		p.o.Output.Failed(err)
@@ -169,6 +174,24 @@ func (p *Player) Stop() {
 	}
 	if now != nil {
 		p.end(now)
+	}
+}
+
+func (p *Player) Playing() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.playing == nil {
+		return ""
+	}
+	return p.playing.key
+}
+
+func (p *Player) describe(key string, md cast.Metadata) {
+	p.mu.Lock()
+	player, now := p.player, p.playing
+	p.mu.Unlock()
+	if player != nil && now != nil && now.key == key {
+		player.Describe(&md)
 	}
 }
 

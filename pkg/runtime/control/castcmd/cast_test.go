@@ -11,16 +11,11 @@ import (
 
 type fakePage struct {
 	tracing bool
-	asked   string
 }
 
 func (f *fakePage) Describe() string { return "app Plex" }
-func (f *fakePage) Eval(_ context.Context, expr string) (string, error) {
-	f.asked = expr
-	return "42", nil
-}
-func (f *fakePage) Trace(on bool) { f.tracing = on }
-func (f *fakePage) Tracing() bool { return f.tracing }
+func (f *fakePage) Trace(on bool)    { f.tracing = on }
+func (f *fakePage) Tracing() bool    { return f.tracing }
 
 type fakeGroups struct {
 	on       bool
@@ -98,10 +93,6 @@ func TestTheCastGroupReadsAndDrivesThePage(t *testing.T) {
 
 	if out, err := run(t, page, "cast", "page"); err != nil || !strings.Contains(out, "app Plex") {
 		t.Fatalf("cast page said %q, %v", out, err)
-	}
-	if out, err := run(t, page, "cast", "page", "eval", "6", "*", "7"); err != nil ||
-		strings.TrimSpace(out) != "42" || p.asked != "6 * 7" {
-		t.Fatalf("cast page eval said %q, %v, and asked the page %q", out, err, p.asked)
 	}
 	if out, err := run(t, page, "cast", "trace", "on"); err != nil || !p.tracing ||
 		strings.TrimSpace(out) != "on" {

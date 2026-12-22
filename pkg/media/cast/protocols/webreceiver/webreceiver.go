@@ -208,6 +208,7 @@ func (r *Receiver) prepare(page *engine.Page) error {
 		params any
 	}{
 		{"Runtime.enable", nil},
+		{"Network.enable", nil},
 		{"Page.enable", nil},
 		{"Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": r.hooks}},
 	} {

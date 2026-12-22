@@ -162,7 +162,6 @@ actions:
     _: Watch YouTube TV
     channel: Say a channel or a show
     ending: on youtube tv
-    device: There's no device called {{.Device}}
     here:
       _: Playing {{.Show}} on {{.Channel}}
       channel: Playing {{.Channel}}
@@ -2368,6 +2367,11 @@ place:
 player:
   ad: Ad
   ad_clip: Ad {{.Clip}} of {{.Clips}}
+  cast_failed: Didn't start
+  cast_none: No devices found
+  cast: Cast
+  cast_idle: Nothing is playing
+  cast_to: Cast to
   full: Full player
   live: LIVE
   lyrics: Lyrics

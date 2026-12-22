@@ -15,28 +15,34 @@ type Props = {
   extras?: (domain: string, field: Field) => ReactNode;
   // after puts something under a group's fields, such as an editor for that group's lists.
   after?: (group: SettingsGroup) => ReactNode;
+  holds?: (group: SettingsGroup) => string[];
   // restartNeeded is whether changes wait on a restart, for notes that say so.
   restartNeeded?: boolean;
 };
 
 // tabFor names the tab a sidebar link or a search result points into, or "" for neither.
-export function tabFor(section: Section, focus: string): string {
+export function tabFor(
+  section: Section,
+  focus: string,
+  holds?: (group: SettingsGroup) => string[],
+): string {
   if (!focus) return "";
   for (const [i, g] of section.groups.entries()) {
     if (!g.title) continue;
     const id = groupID(section.slug, i);
-    if (focus === id || g.entries.some(({ field }) => field.id === focus)) return id;
+    if (focus === id || g.entries.some(({ field }) => field.id === focus) || holds?.(g).includes(focus))
+      return id;
   }
   return "";
 }
 
-export function Settings({ section, focus, change, extra, extras, after, restartNeeded }: Props) {
+export function Settings({ section, focus, change, extra, extras, after, holds, restartNeeded }: Props) {
   const showNote = !!section.note && (!section.noteOnRestart || !!restartNeeded);
   const top = section.groups.filter((g) => !g.title);
   const titled = section.groups.map((g, i) => ({ g, i })).filter(({ g }) => !!g.title);
   const first = groupID(section.slug, titled[0]?.i ?? 0);
-  const [tab, setTab] = useState(() => tabFor(section, focus) || first);
-  useEffect(() => setTab(tabFor(section, focus) || first), [section.key, focus]);
+  const [tab, setTab] = useState(() => tabFor(section, focus, holds) || first);
+  useEffect(() => setTab(tabFor(section, focus, holds) || first), [section.key, focus]);
 
   const rows = (g: SettingsGroup) => (
     <Paper withBorder>

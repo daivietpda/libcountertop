@@ -185,3 +185,33 @@ func TestASelectionIsSavedSlotBySlot(t *testing.T) {
 		t.Error("the selection callback did not run")
 	}
 }
+
+func TestAgainReappliesTheSelectionAndSaysWhetherItChanged(t *testing.T) {
+	s, vs, _, _, _, saved := fixture("A", "")
+	downloaded := false
+	again := s.OnWakeWord(func(ids []string) []string {
+		if ids[0] == "B" && !downloaded {
+			return []string{"B", ""}
+		}
+		if ids[0] == "B" {
+			return []string{"A", ""}
+		}
+		return ids
+	}, nil)
+
+	vs.OnSetActiveWakeWords([]string{"B"})
+	if !slices.Equal(s.Slots(), []string{"B", ""}) || saved[0] != "B" {
+		t.Fatalf("slots %v saved %v while B downloads", s.Slots(), saved)
+	}
+
+	downloaded = true
+	if !again() {
+		t.Fatal("again said nothing changed after B failed")
+	}
+	if !slices.Equal(s.Slots(), []string{"A", ""}) || saved[0] != "A" {
+		t.Errorf("slots %v saved %v after B failed", s.Slots(), saved)
+	}
+	if again() {
+		t.Error("again said something changed when nothing did")
+	}
+}

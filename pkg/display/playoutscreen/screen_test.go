@@ -11,6 +11,8 @@ import (
 
 	"github.com/ygelfand/libcountertop/pkg/display/shell"
 	"github.com/ygelfand/libcountertop/pkg/display/videopage"
+	"github.com/ygelfand/libcountertop/pkg/media/cast"
+	"github.com/ygelfand/libcountertop/pkg/media/castto"
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
 	"github.com/ygelfand/libcountertop/pkg/media/playout"
@@ -216,8 +218,8 @@ func TestAnotherPlayersVideoRightAfterASmallOneStartsSmallInTheSameSpot(t *testi
 	iptv.Leave()
 	next, _ := youtube.hold(still{})
 	now, small := next.SmallWindowState()
-	if !small || now.At != was.At || stack.Floating() != next {
-		t.Fatalf("new page small=%v at %v, want small at %v", small, now.At, was.At)
+	if !small || now.Place == nil || *now.Place != *was.Place || stack.Floating() != next {
+		t.Fatalf("new page small=%v at %v, want small at %v", small, now.Place, *was.Place)
 	}
 
 	next.Expand()
@@ -269,5 +271,25 @@ func TestACastPageWakesTheScreenWhenItsSessionDoes(t *testing.T) {
 	}
 	if (marked{}).Wakes() {
 		t.Fatal("controls without a say woke the screen")
+	}
+}
+
+type handing struct {
+	playout.Controls
+	media cast.Media
+}
+
+func (h handing) Cast() (castto.Handoff, bool) {
+	return castto.Handoff{Media: h.media, At: time.Minute, Pictured: true}, true
+}
+
+func TestTheVideoPageCanHandOffWhatItPlays(t *testing.T) {
+	m := cast.Media{ContentID: "http://tv.example/live/101.m3u8"}
+	got, ok := (marked{handing{media: m}}).Cast()
+	if !ok || got.Media.ContentID != m.ContentID || got.At != time.Minute || !got.Pictured {
+		t.Fatalf("handed %+v, %v", got, ok)
+	}
+	if _, ok := (marked{}).Cast(); ok {
+		t.Fatal("controls with nothing to hand off offered a cast")
 	}
 }

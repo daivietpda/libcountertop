@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -169,6 +170,8 @@ func (t *track) begin(ctx context.Context) error {
 	length := time.Duration(t.media.Duration * float64(time.Second))
 	if m, ok := dec.(*matroska); ok && m.demux.Duration() > 0 {
 		length = m.demux.Duration()
+		// Say how long a Matroska file is, as mp4, avi and HLS do, so it gets a seek bar.
+		t.length.Store(int64(length))
 	}
 	s.window(length)
 	if t.at > 0 {
@@ -451,6 +454,18 @@ func (t *track) Place() (time.Duration, bool) {
 }
 
 func (t *track) Label() string { return "" }
+
+func (t *track) Cast() (cast.Media, bool) {
+	if t.feed != nil {
+		return cast.Media{}, false
+	}
+	u, err := url.Parse(t.media.URL())
+	m := t.media
+	if md, ok := t.player.described(); ok {
+		m.Metadata = md
+	}
+	return m, err == nil && (u.Scheme == "http" || u.Scheme == "https")
+}
 
 func (t *track) Marks() []playback.Mark { return t.player.marked() }
 

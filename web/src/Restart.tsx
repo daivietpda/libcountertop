@@ -79,7 +79,7 @@ export function Restart() {
   };
 
   return (
-    <Paper withBorder p="md">
+    <Paper withBorder p="md" id="b-restart">
       <Stack gap="sm">
         <div>
           <Text fw={600}>Restart</Text>

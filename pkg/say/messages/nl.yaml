@@ -162,7 +162,6 @@ actions:
     _: YouTube TV kijken
     channel: Noem een zender of programma
     ending: op youtube tv
-    device: Er is geen apparaat met de naam {{.Device}}
     here:
       _: '{{.Show}} op {{.Channel}} wordt afgespeeld'
       channel: '{{.Channel}} wordt afgespeeld'
@@ -2354,6 +2353,11 @@ place:
 player:
   ad: Advertentie
   ad_clip: Advertentie {{.Clip}} van {{.Clips}}
+  cast_failed: Niet gestart
+  cast_none: Geen apparaten gevonden
+  cast: Casten
+  cast_idle: Er wordt niets afgespeeld
+  cast_to: Casten naar
   full: Volledige speler
   live: LIVE
   lyrics: Songtekst

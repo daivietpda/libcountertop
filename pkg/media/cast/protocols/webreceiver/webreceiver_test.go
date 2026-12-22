@@ -183,13 +183,17 @@ func TestThePageAndTheSendersTalkThroughTheBus(t *testing.T) {
 func TestThePageAsksWhatThePlayerPlays(t *testing.T) {
 	r := New(cast.Env{
 		Output: nopOutput{},
-		Video:  func() playback.Target { return playback.Target{Tallest: 720, Fastest: 30} },
+		Video: func() playback.Target {
+			return playback.Target{Tallest: 720, Fastest: 30, DecodeWidth: 1920, DecodeHeight: 1088}
+		},
 	}, Options{})
 	srv := httptest.NewServer(r.handler())
 	defer srv.Close()
 	for _, c := range []struct{ how, typ, want string }{
 		{"", `video/mp4; codecs="avc1.64001f"; width=1280; height=720; framerate=30`, "true"},
-		{"", `video/mp4; codecs="avc1.64001f"; width=1920; height=1080`, "false"},
+		{"", `video/mp4; codecs="avc1.640028"; width=1920; height=1080`, "true"},
+		{"", `video/mp4; codecs="avc1.640028"; width=1920; height=1080; framerate=9.9`, "true"},
+		{"", `video/mp4; codecs="avc1.640033"; width=3840; height=2160`, "false"},
 		{"", `video/webm; codecs="vp9"`, "false"},
 		{"", `audio/mp4; codecs="mp4a.40.2"`, "true"},
 		{"", `video/mp4; codecs="avc1.4d401e"; width=99999`, "false"},

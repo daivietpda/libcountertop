@@ -110,7 +110,7 @@ export function Updates() {
 
   if (!state) {
     return (
-      <Paper withBorder p="md">
+      <Paper withBorder p="md" id="b-updates">
         {error ? <Text c="red">{error}</Text> : <Loader size="sm" />}
       </Paper>
     );
@@ -120,7 +120,7 @@ export function Updates() {
   const at = Math.round((state.installing?.at ?? 0) * 100);
 
   return (
-    <Paper withBorder p="md">
+    <Paper withBorder p="md" id="b-updates">
       <Stack gap="sm">
         <Group justify="space-between" wrap="nowrap">
           <div style={{ minWidth: 0 }}>

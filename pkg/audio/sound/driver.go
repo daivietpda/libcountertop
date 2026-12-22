@@ -135,6 +135,21 @@ func (d *Driver[P]) Silence() {
 	d.settle()
 }
 
+func (d *Driver[P]) Cancel(c *Claim) {
+	d.mu.Lock()
+	current := c != nil && d.now == c
+	if current {
+		d.now = nil
+	}
+	d.mu.Unlock()
+	if !current {
+		return
+	}
+
+	c.stop(d.p)
+	d.settle()
+}
+
 func (d *Driver[P]) Busy() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()

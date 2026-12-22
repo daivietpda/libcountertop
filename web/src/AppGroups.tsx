@@ -4,7 +4,7 @@ import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from "@tabler/icons-r
 import type { AppGroup, NamedColor } from "./api";
 
 // moved swaps a group with its neighbour, by = -1 up or +1 down.
-export function moved(list: AppGroup[], at: number, by: number): AppGroup[] {
+export function moved<T>(list: T[], at: number, by: number): T[] {
   const to = at + by;
   if (to < 0 || to >= list.length) return list;
   const out = list.slice();
@@ -61,7 +61,7 @@ export function GroupsEditor({ list, setList, palette, changed, busy, onSave, on
   };
 
   return (
-    <Paper withBorder p="md">
+    <Paper withBorder p="md" id="b-app-groups">
       <Stack gap="sm">
         <div>
           <Text fw={600}>Groups</Text>

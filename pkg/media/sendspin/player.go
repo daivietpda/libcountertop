@@ -122,6 +122,19 @@ func (p *Player) Stop() {
 func (p *Player) Next()     { p.tell("next") }
 func (p *Player) Previous() { p.tell("previous") }
 
+func (p *Player) CanSeek() bool {
+	p.mu.Lock()
+	length := p.length
+	p.mu.Unlock()
+	return length > 0 && p.options.Seeker != nil && p.options.Seeker.Ready()
+}
+
+func (p *Player) Seek(to time.Duration) {
+	if p.options.Seeker != nil {
+		p.options.Seeker.Seek(to)
+	}
+}
+
 func (p *Player) SetShuffle(on bool) {
 	if on {
 		p.tell("shuffle")
@@ -202,6 +215,9 @@ func (p *Player) Now() nowplaying.Now {
 		if liked, known := p.options.Favorite.Liked(now); known {
 			now.Liked, now.Can = liked, now.Can|nowplaying.CanLike
 		}
+	}
+	if p.options.Waveform != nil {
+		now.Waveform = p.options.Waveform.Waveform(now)
 	}
 	return now
 }
@@ -423,6 +439,15 @@ type Favorite interface {
 	Liked(nowplaying.Now) (liked, known bool)
 	SetLiked(now nowplaying.Now, on bool)
 }
+
+type Waveform interface {
+	Waveform(nowplaying.Now) []float32
+}
+
+type Seeker interface {
+	Ready() bool
+	Seek(to time.Duration)
+}
 type Device interface {
 	Name() string
 	Identity() core.Identity
@@ -438,6 +463,8 @@ type Dependencies struct {
 	Media       Media
 	Queue       Queue
 	Favorite    Favorite
+	Waveform    Waveform
+	Seeker      Seeker
 }
 
 func (p *Player) listener() *core.Listener {

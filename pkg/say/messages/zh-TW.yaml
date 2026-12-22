@@ -161,7 +161,6 @@ actions:
   youtube_tv:
     _: 觀看 YouTube TV
     channel: 請說出頻道或節目
-    device: 沒有名為 {{.Device}} 的裝置
     ending: on youtube tv
     here:
       _: 正在 {{.Channel}} 播放 {{.Show}}
@@ -2368,6 +2367,11 @@ place:
 player:
   ad: 廣告
   ad_clip: 廣告 {{.Clip}}（共 {{.Clips}}）
+  cast_failed: 無法開始
+  cast_none: 找不到裝置
+  cast: 投放
+  cast_idle: 目前沒有播放內容
+  cast_to: 投放到
   full: 完整播放器
   live: 直播
   lyrics: 歌詞

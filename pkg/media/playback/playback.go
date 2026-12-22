@@ -62,6 +62,8 @@ type Target struct {
 	Width, Height int
 	Tallest       int
 	Fastest       int
+
+	DecodeWidth, DecodeHeight int
 }
 
 type Waiter interface {

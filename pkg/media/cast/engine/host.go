@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -64,11 +65,17 @@ type Page struct {
 	Events hook.Hook[Event]
 
 	in      *instance
+	name    string
 	target  string
 	tabs    []string
 	session string
 	done    chan struct{}
 	ended   sync.Once
+}
+
+type PageInfo struct {
+	URL   string
+	Title string
 }
 
 type Hidable struct {
@@ -111,7 +118,7 @@ func (h *Host) Open(ctx context.Context, name string) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	return in.open(ctx, token)
+	return in.open(ctx, name, token)
 }
 
 func (h *Host) OpenHidable(
@@ -123,7 +130,24 @@ func (h *Host) OpenHidable(
 	if err != nil {
 		return nil, err
 	}
-	return in.openHidable(ctx, token, background)
+	return in.openHidable(ctx, name, token, background)
+}
+
+func (h *Host) Pages() []*Page {
+	h.mu.Lock()
+	in := h.up
+	h.mu.Unlock()
+	if in == nil {
+		return nil
+	}
+	in.mu.Lock()
+	pages := make([]*Page, 0, len(in.pages))
+	for _, p := range in.pages {
+		pages = append(pages, p)
+	}
+	in.mu.Unlock()
+	slices.SortFunc(pages, func(a, b *Page) int { return strings.Compare(a.session, b.session) })
+	return pages
 }
 
 func (h *Host) begin(ctx context.Context, name string) (*instance, string, error) {
@@ -298,22 +322,23 @@ type target struct {
 	ID     string `json:"targetId"`
 	Type   string `json:"type"`
 	URL    string `json:"url"`
+	Title  string `json:"title"`
 	Opener string `json:"openerId"`
 }
 
-func (in *instance) open(ctx context.Context, token string) (*Page, error) {
+func (in *instance) open(ctx context.Context, name, token string) (*Page, error) {
 	in.opening.Lock()
 	defer in.opening.Unlock()
 	first, window, err := in.newWindow(ctx, token, blank(token))
 	if err != nil {
 		return nil, err
 	}
-	return in.page(ctx, window, first, first)
+	return in.page(ctx, name, window, first, first)
 }
 
 func (in *instance) openHidable(
 	ctx context.Context,
-	token string,
+	name, token string,
 	background color.Color,
 ) (*Hidable, error) {
 	in.opening.Lock()
@@ -327,7 +352,7 @@ func (in *instance) openHidable(
 		in.closeTarget(management)
 		return nil, err
 	}
-	p, err := in.page(ctx, window, id, management, id)
+	p, err := in.page(ctx, name, window, id, management, id)
 	if err != nil {
 		return nil, err
 	}
@@ -383,6 +408,7 @@ func (in *instance) newWindow(
 
 func (in *instance) page(
 	ctx context.Context,
+	name string,
 	window *compositor.Window,
 	target string,
 	tabs ...string,
@@ -397,6 +423,7 @@ func (in *instance) page(
 	p := &Page{
 		Window:  window,
 		in:      in,
+		name:    name,
 		target:  target,
 		tabs:    tabs,
 		session: session,
@@ -623,6 +650,129 @@ func (p *Page) Call(method string, params any) error {
 
 func (p *Page) Request(ctx context.Context, method string, params any) (json.RawMessage, error) {
 	return p.in.conn.request(ctx, p.session, method, params)
+}
+
+func (p *Page) Name() string { return p.name }
+
+func (p *Page) Info(ctx context.Context) (PageInfo, error) {
+	raw, err := p.in.conn.request(
+		ctx,
+		"",
+		"Target.getTargetInfo",
+		map[string]any{"targetId": p.target},
+	)
+	if err != nil {
+		return PageInfo{}, err
+	}
+	var got struct {
+		Info target `json:"targetInfo"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		return PageInfo{}, fmt.Errorf("engine: devtools: %w", err)
+	}
+	return PageInfo{URL: got.Info.URL, Title: got.Info.Title}, nil
+}
+
+func (p *Page) MemoryDump(ctx context.Context) ([]json.RawMessage, error) {
+	var (
+		mu     sync.Mutex
+		events []json.RawMessage
+		once   sync.Once
+	)
+	complete := make(chan struct{})
+	stop := p.Events.Listen(func(e Event) {
+		switch e.Method {
+		case "Tracing.dataCollected":
+			var d struct {
+				Value []json.RawMessage `json:"value"`
+			}
+			if json.Unmarshal(e.Params, &d) == nil {
+				mu.Lock()
+				events = append(events, d.Value...)
+				mu.Unlock()
+			}
+		case "Tracing.tracingComplete":
+			once.Do(func() { close(complete) })
+		}
+	})
+	defer stop()
+
+	if _, err := p.Request(ctx, "Tracing.start", map[string]any{
+		"traceConfig": map[string]any{
+			"includedCategories": []string{"disabled-by-default-memory-infra"},
+			"excludedCategories": []string{"*"},
+			"memoryDumpConfig":   map[string]any{"triggers": []any{}},
+		},
+		"transferMode": "ReportEvents",
+	}); err != nil {
+		return nil, err
+	}
+	raw, err := p.Request(
+		ctx,
+		"Tracing.requestMemoryDump",
+		map[string]any{"levelOfDetail": "detailed"},
+	)
+	if _, ended := p.Request(ctx, "Tracing.end", nil); err == nil {
+		err = ended
+	}
+	if err != nil {
+		return nil, err
+	}
+	var dumped struct {
+		Success bool `json:"success"`
+	}
+	if err := json.Unmarshal(raw, &dumped); err != nil {
+		return nil, fmt.Errorf("engine: devtools: %w", err)
+	}
+	if !dumped.Success {
+		return nil, errors.New("engine: the memory dump failed")
+	}
+	select {
+	case <-complete:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return events, nil
+}
+
+func (p *Page) Eval(ctx context.Context, expr string) (string, error) {
+	raw, err := p.Request(ctx, "Runtime.evaluate", map[string]any{
+		"expression":    expr,
+		"returnByValue": true,
+		"awaitPromise":  true,
+	})
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		Result struct {
+			Type        string          `json:"type"`
+			Value       json.RawMessage `json:"value"`
+			Description string          `json:"description"`
+		} `json:"result"`
+		Exception *struct {
+			Text      string `json:"text"`
+			Exception struct {
+				Description string `json:"description"`
+			} `json:"exception"`
+		} `json:"exceptionDetails"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return "", fmt.Errorf("engine: devtools: %w", err)
+	}
+	if e := out.Exception; e != nil {
+		return "", fmt.Errorf("the page threw: %s", cmp.Or(e.Exception.Description, e.Text))
+	}
+	var text string
+	if json.Unmarshal(out.Result.Value, &text) == nil {
+		return text, nil
+	}
+	if len(out.Result.Value) > 0 {
+		return string(out.Result.Value), nil
+	}
+	return cmp.Or(out.Result.Description, out.Result.Type), nil
 }
 
 func (p *Page) Navigate(address string) error {

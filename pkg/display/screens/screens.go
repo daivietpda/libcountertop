@@ -24,6 +24,7 @@ import (
 
 	"github.com/ygelfand/libcountertop/pkg/assistant/timer"
 	"github.com/ygelfand/libcountertop/pkg/display/appearance"
+	"github.com/ygelfand/libcountertop/pkg/display/apps"
 	"github.com/ygelfand/libcountertop/pkg/display/assistant"
 	"github.com/ygelfand/libcountertop/pkg/display/dashboard"
 	"github.com/ygelfand/libcountertop/pkg/display/drawer"
@@ -156,6 +157,7 @@ type Options struct {
 	Settings   func() Settings
 	UI         *widgets.UI
 	Weather    storage.Section[schema.Weather]
+	Media      storage.Section[schema.Media]
 
 	Brand        func() theme.Theme
 	Logo         func() image.Image
@@ -202,6 +204,8 @@ type Options struct {
 	PlayerPage       func() shell.View
 	Music            func()
 	BluetoothSources func() shell.View
+	Caster           playerview.Caster
+	Channels         playerview.Channels
 	Lyrics           playerview.Lyrics
 	Volume           Volume
 	Streams          []schema.Stream
@@ -293,10 +297,18 @@ func New(o Options) *App {
 		Loud:             func() { o.Volume.Show(schema.StreamMedia) },
 		Muted:            func() bool { return o.Volume.Muted(schema.StreamMedia) },
 		BluetoothSources: o.BluetoothSources,
+		Caster:           o.Caster,
+		Channels:         o.Channels,
 		Mini:             func() bool { return o.Settings().Media.Mini },
 		PictureSize:      func() int { return o.Settings().Media.PictureSize },
-		Music:            o.Music,
-		VideoLayers:      o.VideoLayers,
+		PicturePlace:     func() *schema.PicturePlace { return o.Settings().Media.PicturePlace },
+		PicturePlaced: func(p schema.PicturePlace) {
+			if err := schema.NewMediaWriter(o.Media).PicturePlace(p); err != nil {
+				slog.Warn("screens: saving where the small video window is", "error", err)
+			}
+		},
+		Music:       o.Music,
+		VideoLayers: o.VideoLayers,
 	})
 	a.home = homeview.New(homeview.Dependencies{
 		Engine:          o.Home,
@@ -326,6 +338,8 @@ func New(o Options) *App {
 }
 
 func (a *App) Name() string { return "gui" }
+
+func (a *App) CastApp() apps.App { return a.player.CastApp() }
 
 func (a *App) Gate(w *gogui.Window) gogui.View { return a.home.Gate(w) }
 

@@ -69,6 +69,7 @@ var builtin = map[string]Section{
 	schema.AppJellyfin: SectionWatch,
 	schema.AppTwitch:   SectionWatch,
 	schema.AppIPTV:     SectionWatch,
+	schema.AppCast:     SectionWatch,
 	schema.AppPhotos:   SectionWatch,
 }
 

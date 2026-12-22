@@ -81,6 +81,33 @@ type lane struct {
 	sound   sound
 	config  *nalConfig
 	samples []fed
+
+	lastDTS, lastDuration time.Duration
+}
+
+type Timing struct {
+	Offset   time.Duration
+	Sequence bool
+	Start    *time.Duration
+	End      time.Duration
+}
+
+func (t *Timing) place(l *lane, pts, dts, duration time.Duration) (time.Duration, time.Duration) {
+	if t.Sequence && t.Start == nil && l.lastDuration > 0 {
+		if at := dts + t.Offset; at < l.lastDTS || at-l.lastDTS > 2*l.lastDuration {
+			start := t.End
+			t.Start = &start
+		}
+	}
+	if t.Sequence && t.Start != nil {
+		t.Offset = *t.Start - pts
+		t.End = *t.Start
+		t.Start = nil
+	}
+	pts, dts = pts+t.Offset, dts+t.Offset
+	l.lastDTS, l.lastDuration = dts, duration
+	t.End = max(t.End, pts+duration)
+	return pts, dts
 }
 
 type fed struct {
@@ -118,6 +145,7 @@ func (f *Feed) Abort(id int) {
 	defer f.mu.Unlock()
 	if l := f.lanes[id]; l != nil {
 		l.held = nil
+		l.lastDTS, l.lastDuration = 0, 0
 	}
 }
 
@@ -169,18 +197,18 @@ func (f *Feed) End() {
 	f.changed.Broadcast()
 }
 
-func (f *Feed) Append(id int, data []byte, offset time.Duration) ([]Range, error) {
+func (f *Feed) Append(id int, data []byte, t Timing) ([]Range, Timing, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	l := f.lanes[id]
 	if l == nil {
-		return nil, errNoLane
+		return nil, t, errNoLane
 	}
 	f.ended = false
 	l.held = append(l.held, data...)
-	err := l.parse(offset)
+	err := l.parse(&t)
 	f.changed.Broadcast()
-	return l.buffered(), err
+	return l.buffered(), t, err
 }
 
 func (f *Feed) Remove(id int, from, until time.Duration) ([]Range, error) {
@@ -438,9 +466,9 @@ func (l *lane) insert(added []fed) {
 	l.samples = slices.Insert(l.samples, i, added...)
 }
 
-func (l *lane) parse(offset time.Duration) error {
+func (l *lane) parse(t *Timing) error {
 	if l.webm != nil {
-		return l.parseWebM(offset)
+		return l.parseWebM(t)
 	}
 	for {
 		n, kind, ok := box(l.held)
@@ -464,7 +492,7 @@ func (l *lane) parse(offset time.Duration) error {
 				l.held = l.held[n:]
 				return fmt.Errorf("urlplayer: media source: a moof followed by %q", next)
 			}
-			if err := l.part(l.held[:n+m], offset); err != nil {
+			if err := l.part(l.held[:n+m], t); err != nil {
 				l.held = l.held[n+m:]
 				return err
 			}
@@ -624,19 +652,20 @@ func (l *lane) sealedInit(t cenc.Track) error {
 	return nil
 }
 
-func (l *lane) sealedPart(data []byte, offset time.Duration) error {
+func (l *lane) sealedPart(data []byte, t *Timing) error {
 	samples, pssh, err := cenc.ParseFragment(*l.cenc, data)
 	if err != nil {
 		return fmt.Errorf("urlplayer: media source: %w", err)
 	}
 	l.fresh = append(l.fresh, pssh...)
 	added := make([]fed, 0, len(samples))
-	var dts time.Duration
+	var decode time.Duration
 	for i, s := range samples {
-		s.At += offset
 		if i == 0 {
-			dts = s.At
+			decode = s.At
 		}
+		at, dts := t.place(l, s.At, decode, s.Duration)
+		s.At = at
 		cs := s
 		added = append(added, fed{
 			sample: sample{
@@ -646,15 +675,15 @@ func (l *lane) sealedPart(data []byte, offset time.Duration) error {
 			dts: dts,
 			end: s.At + s.Duration,
 		})
-		dts += max(s.Duration, 1)
+		decode += max(s.Duration, 1)
 	}
 	l.insert(added)
 	return nil
 }
 
-func (l *lane) part(data []byte, offset time.Duration) error {
+func (l *lane) part(data []byte, t *Timing) error {
 	if l.sealed {
-		return l.sealedPart(data, offset)
+		return l.sealedPart(data, t)
 	}
 	if l.mp4 == nil {
 		return errors.New("urlplayer: media source: a media segment before its init segment")
@@ -668,7 +697,7 @@ func (l *lane) part(data []byte, offset time.Duration) error {
 		return errors.New("urlplayer: media source: a track without a time scale")
 	}
 	at := func(ticks int64) time.Duration {
-		return time.Duration(ticks*int64(time.Second)/scale) + offset
+		return time.Duration(ticks * int64(time.Second) / scale)
 	}
 	var added []fed
 	for _, p := range parts {
@@ -683,12 +712,14 @@ func (l *lane) part(data []byte, offset time.Duration) error {
 				if l.config != nil {
 					key = l.config.key(s.Payload)
 				}
+				duration := at(int64(s.Duration))
+				shown, decoded := t.place(l, at(pts), at(dts), duration)
 				added = append(added, fed{
 					sample: sample{
-						video: l.video, data: s.Payload, at: at(pts), key: key, config: l.config,
+						video: l.video, data: s.Payload, at: shown, key: key, config: l.config,
 					},
-					dts: at(dts),
-					end: at(pts + int64(s.Duration)),
+					dts: decoded,
+					end: shown + duration,
 				})
 				dts += int64(s.Duration)
 			}
@@ -698,7 +729,7 @@ func (l *lane) part(data []byte, offset time.Duration) error {
 	return nil
 }
 
-func (l *lane) parseWebM(offset time.Duration) error {
+func (l *lane) parseWebM(t *Timing) error {
 	used, frames, err := l.webm.Feed(l.held)
 	l.held = l.held[used:]
 	if err != nil {
@@ -716,7 +747,7 @@ func (l *lane) parseWebM(offset time.Duration) error {
 	}
 	added := make([]fed, 0, len(frames))
 	for _, fr := range frames {
-		at := time.Duration(fr.Time) + offset
+		at := time.Duration(fr.Time)
 		dts := at
 		if n := len(added); n > 0 && dts <= added[n-1].dts {
 			dts = added[n-1].dts + 1
@@ -738,6 +769,12 @@ func (l *lane) parseWebM(offset time.Duration) error {
 	}
 	if n := len(added); n > 1 {
 		added[n-1].end = added[n-1].at + (added[n-2].end - added[n-2].at)
+	}
+	for i := range added {
+		a := &added[i]
+		duration := a.end - a.at
+		a.at, a.dts = t.place(l, a.at, a.dts, duration)
+		a.end = a.at + duration
 	}
 	l.insert(added)
 	return nil

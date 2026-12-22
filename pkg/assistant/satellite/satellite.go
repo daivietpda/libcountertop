@@ -3,6 +3,7 @@ package satellite
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"sync"
 
 	esphome "github.com/ygelfand/go-esphome-device"
@@ -194,26 +195,41 @@ func (s *Satellite) Stop() bool {
 }
 
 // Home Assistant takes the echoed list as authoritative and reverts a slot missing from it.
-func (s *Satellite) OnWakeWord(load func(ids []string) []string, selected func()) {
+func (s *Satellite) OnWakeWord(
+	load func(ids []string) []string,
+	selected func(),
+) (again func() bool) {
+	var choosing sync.Mutex
 	s.vs.OnSetActiveWakeWords = func(ids []string) {
-		accepted := load(ids)
-		s.SetSlots(accepted)
+		choosing.Lock()
+		defer choosing.Unlock()
+		s.choose(load(ids), ids, selected)
+	}
+	return func() bool {
+		choosing.Lock()
+		defer choosing.Unlock()
+		before := s.Slots()
+		s.choose(load(before), before, selected)
+		return !slices.Equal(before, s.Slots())
+	}
+}
 
-		for slot := range s.options.Slots {
-			id := ""
-			if slot < len(accepted) {
-				id = accepted[slot]
-			}
-			if err := s.options.Save(slot, id); err != nil {
-				slog.Error("saving the wake word failed", "slot", slot+1, "err", err)
-			}
+func (s *Satellite) choose(accepted, ids []string, selected func()) {
+	s.SetSlots(accepted)
+	for slot := range s.options.Slots {
+		id := ""
+		if slot < len(accepted) {
+			id = accepted[slot]
 		}
-		if len(wakeslots.Advertised(accepted)) != len(wakeslots.Advertised(ids)) {
-			slog.Warn("some wake words were refused", "asked", ids, "running", accepted)
+		if err := s.options.Save(slot, id); err != nil {
+			slog.Error("saving the wake word failed", "slot", slot+1, "err", err)
 		}
-		if selected != nil {
-			selected()
-		}
+	}
+	if len(wakeslots.Advertised(accepted)) != len(wakeslots.Advertised(ids)) {
+		slog.Warn("some wake words were refused", "asked", ids, "running", accepted)
+	}
+	if selected != nil {
+		selected()
 	}
 }
 

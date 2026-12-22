@@ -19,6 +19,8 @@ import (
 const (
 	seekSettle = 250 * time.Millisecond
 	seekLand   = 3 * time.Second
+
+	waveAhead = 0.5
 )
 
 type scrub struct {
@@ -59,9 +61,20 @@ func (s *scrub) shown(elapsed time.Duration) time.Duration {
 	return elapsed
 }
 
+const (
+	stillKind    = "art"
+	squaredKind  = "cover"
+	backdropKind = "backdrop"
+)
+
+func imageKey(kind string, img *ui.Image) string {
+	w, h := img.Size()
+	return fmt.Sprintf("%s/%p/%dx%d", kind, img, w, h)
+}
+
 func Still(img *ui.Image) string {
 	w, h := img.Size()
-	key := fmt.Sprintf("art/%p/%dx%d", img, w, h)
+	key := imageKey(stillKind, img)
 	if gogui.HasImage(key) {
 		return "mem:" + key
 	}
@@ -72,7 +85,7 @@ func Squared(img *ui.Image) string {
 	w, h := img.Size()
 	side := min(w, h)
 	x0, y0 := (w-side)/2, (h-side)/2
-	key := fmt.Sprintf("cover/%p/%dx%d", img, w, h)
+	key := imageKey(squaredKind, img)
 	if gogui.HasImage(key) {
 		return "mem:" + key
 	}
@@ -158,7 +171,11 @@ func (p *Renderer) progress(
 			e.Window.InvalidateLayout()
 		},
 	}
-	bar := p.options.UI.Grip(p.kit.SeekBar(cfg, painted))
+	seek := p.kit.SeekBar(cfg, painted)
+	if len(now.Waveform) > 0 && len(painted) == 0 {
+		seek = p.kit.WaveformBar(cfg, now.Waveform, st.Color.WithOpacity(waveAhead))
+	}
+	bar := p.options.UI.Grip(seek)
 	content := []gogui.View{bar}
 	if now.LiveWithin == 0 || now.Edge > 0 {
 		wide := clockWidth(w, now.Length, st)
@@ -193,12 +210,23 @@ func (p *Renderer) transport(now nowplaying.Now, l look) gogui.View {
 			primary: true,
 		}
 	}
-	var shown []gogui.View
-	for i, b := range []control{
-		{glyph: gogui.IconFastBackward, do: nowplaying.Controller.Previous, need: nowplaying.CanPrevious},
+	buttons := []control{
+		{
+			glyph: gogui.IconFastBackward,
+			do:    nowplaying.Controller.Previous,
+			need:  nowplaying.CanPrevious,
+		},
 		middle,
 		{glyph: gogui.IconFastForward, do: nowplaying.Controller.Next, need: nowplaying.CanNext},
-	} {
+	}
+	if p.remote() {
+		buttons = []control{
+			middle,
+			{glyph: gogui.IconStop, do: nowplaying.Controller.Stop, need: nowplaying.CanStop},
+		}
+	}
+	var shown []gogui.View
+	for i, b := range buttons {
 		if b.need != 0 && !now.Can.Has(b.need) {
 			continue
 		}
@@ -256,7 +284,7 @@ func (p *Renderer) extras(now nowplaying.Now, l look) (gogui.View, gogui.View) {
 		words = p.round("player-lyrics", icons.Glyph(icons.Named("mdi:microphone-variant")), lit,
 			side, gogui.ColorTransparent, p.flip)
 	}
-	if now.Can.Has(nowplaying.CanStop) {
+	if now.Can.Has(nowplaying.CanStop) && !p.remote() {
 		stop = p.round("player-stop", gogui.IconStop, st, side, gogui.ColorTransparent,
 			func() { p.options.Player.Transport().Stop() })
 	}
