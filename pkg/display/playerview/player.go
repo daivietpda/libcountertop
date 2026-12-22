@@ -19,6 +19,8 @@ import (
 const (
 	seekSettle = 250 * time.Millisecond
 	seekLand   = 3 * time.Second
+
+	waveAhead = 0.5
 )
 
 type scrub struct {
@@ -169,7 +171,11 @@ func (p *Renderer) progress(
 			e.Window.InvalidateLayout()
 		},
 	}
-	bar := p.options.UI.Grip(p.kit.SeekBar(cfg, painted))
+	seek := p.kit.SeekBar(cfg, painted)
+	if len(now.Waveform) > 0 && len(painted) == 0 {
+		seek = p.kit.WaveformBar(cfg, now.Waveform, st.Color.WithOpacity(waveAhead))
+	}
+	bar := p.options.UI.Grip(seek)
 	content := []gogui.View{bar}
 	if now.LiveWithin == 0 || now.Edge > 0 {
 		wide := clockWidth(w, now.Length, st)

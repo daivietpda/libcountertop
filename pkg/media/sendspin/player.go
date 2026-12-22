@@ -203,6 +203,9 @@ func (p *Player) Now() nowplaying.Now {
 			now.Liked, now.Can = liked, now.Can|nowplaying.CanLike
 		}
 	}
+	if p.options.Waveform != nil {
+		now.Waveform = p.options.Waveform.Waveform(now)
+	}
 	return now
 }
 
@@ -423,6 +426,10 @@ type Favorite interface {
 	Liked(nowplaying.Now) (liked, known bool)
 	SetLiked(now nowplaying.Now, on bool)
 }
+
+type Waveform interface {
+	Waveform(nowplaying.Now) []float32
+}
 type Device interface {
 	Name() string
 	Identity() core.Identity
@@ -438,6 +445,7 @@ type Dependencies struct {
 	Media       Media
 	Queue       Queue
 	Favorite    Favorite
+	Waveform    Waveform
 }
 
 func (p *Player) listener() *core.Listener {
