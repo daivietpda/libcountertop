@@ -1,6 +1,9 @@
 package stremio
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 var m10 = Limits{Tallest: 1080, TenBit: true}
 
@@ -112,5 +115,59 @@ func TestPickPutsThreeDLast(t *testing.T) {
 	}
 	if Read(Stream{Title: "Dune 2021 1080p x264", URL: "https://a.example/x.mp4"}, m10).ThreeD {
 		t.Error("a flat stream read as 3D")
+	}
+}
+
+func TestPickPrefersCachedEnglishOrVietnamese(t *testing.T) {
+	found := []Found{{Addon: Addon{Manifest: Manifest{Name: "Torrentio TB"}}, Streams: []Stream{
+		{
+			Name:  "[TB+] Torrentio\n1080p",
+			Title: "The.Hunting.Wives.S01.FRENCH.WEBRip.1080p.x264\n💾 1.2 GB",
+			URL:   "https://a.example/fr",
+		},
+		{
+			Name:  "[TB+] Torrentio\n1080p",
+			Title: "Дюна / Dune [2021 BDRip 1080p]\n💾 9 GB\n🇷🇺 / 🇺🇦",
+			URL:   "https://a.example/ru",
+		},
+		{
+			Name:  "[TB download] Torrentio\n1080p",
+			Title: "Show.S01E01.1080p.WEB.x264\n💾 1.4 GB",
+			URL:   "https://a.example/uncached",
+		},
+		{
+			Name:  "[TB+] Torrentio\n720p",
+			Title: "Show.S01E01.720p.WEB.x264\n💾 0.9 GB",
+			URL:   "https://a.example/720",
+		},
+		{
+			Name:  "[TB+] Torrentio\n1080p",
+			Title: "Show S01E01 1080p WEB x264 Vietsub\n💾 1.3 GB\n🇻🇳",
+			URL:   "https://a.example/vi",
+		},
+		{
+			Name:  "[TB+] Torrentio\n1080p",
+			Title: "Show.S01E01.MULTi.1080p.WEB.x264\n💾 1.5 GB\nMulti Subs / 🇬🇧 / 🇫🇷",
+			URL:   "https://a.example/multi",
+		},
+	}}}
+	kept, _ := Pick(found, m10)
+	var order []string
+	for _, k := range kept {
+		order = append(order, k.Stream.URL[len("https://a.example/"):])
+	}
+	want := []string{"vi", "multi", "uncached", "720", "fr", "ru"}
+	if strings.Join(order, " ") != strings.Join(want, " ") {
+		for _, k := range kept {
+			t.Logf(
+				"%d %s foreign=%v viet=%v uncached=%v",
+				k.Score,
+				k.Stream.URL,
+				k.Foreign,
+				k.Vietnamese,
+				k.Uncached,
+			)
+		}
+		t.Fatalf("order %v, want %v", order, want)
 	}
 }

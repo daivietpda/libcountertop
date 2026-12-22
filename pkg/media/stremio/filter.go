@@ -49,10 +49,16 @@ type Choice struct {
 	TenBit bool
 	HDR    bool
 	ThreeD bool
-	Audio  string
-	Size   int64
-	Score  int
-	Why    Why
+	// Foreign is a release dubbed into a language other than English or Vietnamese only.
+	Foreign bool
+	// Vietnamese is a release that names Vietnamese audio or subtitles.
+	Vietnamese bool
+	// Uncached is a debrid link the service still has to download before it plays.
+	Uncached bool
+	Audio    string
+	Size     int64
+	Score    int
+	Why      Why
 }
 
 var (
@@ -68,19 +74,28 @@ var (
 		{regexp.MustCompile(`\b(480p|sd)\b`), 480},
 		{regexp.MustCompile(`\b360p\b`), 360},
 	}
-	reHEVC   = regexp.MustCompile(`\b(hevc|[xh]\.?265)\b`)
-	reAVC    = regexp.MustCompile(`\b([xh]\.?264|avc)\b`)
-	reMPEG4  = regexp.MustCompile(`\b(xvid|divx)\b`)
-	reAV1    = regexp.MustCompile(`\bav1\b`)
-	reVP9    = regexp.MustCompile(`\bvp9\b`)
-	reTenBit = regexp.MustCompile(`\b(10[ .-]?bit|hi10p?|main ?10)\b`)
-	reHDR    = regexp.MustCompile(`\b(hdr|hdr10\+?|dv|dovi|dolby[ .]?vision)\b`)
-	reDTS    = regexp.MustCompile(`\b(dts(-?hd|-?x|-?ma)?|truehd)\b`)
-	reDolby  = regexp.MustCompile(`\b(e-?ac-?3|ac-?3|ddp?\+?|dd(p)?[ .]?[257]\.[01])\b`)
-	reAAC    = regexp.MustCompile(`\baac\b`)
-	re3D     = regexp.MustCompile(`\b(3d|h-?sbs|half-?sbs|sbs|h-?ou|half-?ou|h-?tab|mvc)\b`)
-	reSize   = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s?(gb|gib|mb|mib)\b`)
-	reDisc   = regexp.MustCompile(`\.(iso|img|rar|zip|7z|exe)\b`)
+	reHEVC    = regexp.MustCompile(`\b(hevc|[xh]\.?265)\b`)
+	reAVC     = regexp.MustCompile(`\b([xh]\.?264|avc)\b`)
+	reMPEG4   = regexp.MustCompile(`\b(xvid|divx)\b`)
+	reAV1     = regexp.MustCompile(`\bav1\b`)
+	reVP9     = regexp.MustCompile(`\bvp9\b`)
+	reTenBit  = regexp.MustCompile(`\b(10[ .-]?bit|hi10p?|main ?10)\b`)
+	reHDR     = regexp.MustCompile(`\b(hdr|hdr10\+?|dv|dovi|dolby[ .]?vision)\b`)
+	reDTS     = regexp.MustCompile(`\b(dts(-?hd|-?x|-?ma)?|truehd)\b`)
+	reDolby   = regexp.MustCompile(`\b(e-?ac-?3|ac-?3|ddp?\+?|dd(p)?[ .]?[257]\.[01])\b`)
+	reAAC     = regexp.MustCompile(`\baac\b`)
+	reForeign = regexp.MustCompile(
+		`\b(truefrench|french|vff|vfq|vf2|vostfr|latino|castellano|spanish|español|dual-lat|ita|italian|` +
+			`hindi|tamil|telugu|rus|russian|ukr|dabing|german|deutsch|polish|turkish)\b`,
+	)
+	reEnglish    = regexp.MustCompile(`\b(eng|english|multi|multi-subs|dual)\b|🇬🇧|🇺🇸`)
+	reVietnamese = regexp.MustCompile(`\b(vie|viet|vietsub|vietnamese|thuyết minh|lồng tiếng)\b|🇻🇳`)
+	reCyrillic   = regexp.MustCompile(`\p{Cyrillic}{3,}`)
+	reFlag       = regexp.MustCompile(`[\x{1F1E6}-\x{1F1FF}]{2}`)
+	reUncached   = regexp.MustCompile(`\bdownload\b|⬇|⏳`)
+	re3D         = regexp.MustCompile(`\b(3d|h-?sbs|half-?sbs|sbs|h-?ou|half-?ou|h-?tab|mvc)\b`)
+	reSize       = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s?(gb|gib|mb|mib)\b`)
+	reDisc       = regexp.MustCompile(`\.(iso|img|rar|zip|7z|exe)\b`)
 )
 
 // Pick reads every stream the addons found, keeps the ones the display can play, best first, and
@@ -129,6 +144,10 @@ func Read(s Stream, l Limits) Choice {
 	c.TenBit = reTenBit.MatchString(words)
 	c.HDR = reHDR.MatchString(words)
 	c.ThreeD = re3D.MatchString(words)
+	c.Vietnamese = reVietnamese.MatchString(words)
+	c.Foreign = !c.Vietnamese && !reEnglish.MatchString(words) &&
+		(reForeign.MatchString(words) || reCyrillic.MatchString(words) || reFlag.MatchString(words))
+	c.Uncached = reUncached.MatchString(strings.ToLower(s.Name))
 	switch {
 	case reDTS.MatchString(words):
 		c.Audio = "dts"
@@ -197,6 +216,17 @@ func (c Choice) score(l Limits) int {
 	}
 	if c.Audio == "aac" {
 		n += 3
+	}
+	if c.Vietnamese {
+		n += 15
+	}
+	if c.Foreign {
+		// A French or Russian dub is no use here; an English 720p beats it.
+		n -= 60
+	}
+	if c.Uncached {
+		// The debrid service has to fetch it first, so it may not start for minutes.
+		n -= 40
 	}
 	if c.ThreeD {
 		// A 3D cut plays as two squeezed pictures side by side, so it goes after every flat one.

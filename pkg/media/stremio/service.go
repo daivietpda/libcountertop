@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -394,6 +395,7 @@ func (s *Service) Streams(kind, id string) (Picked, bool) {
 				}
 			}
 			p.Kept, p.Left = Pick(found, l)
+			logPicked(kind, id, p)
 			return []Picked{p}, nil
 		},
 	)
@@ -546,4 +548,51 @@ func (s *Service) redraw() {
 	if s.o.Redraw != nil {
 		s.o.Redraw()
 	}
+}
+
+const loggedChoices = 8
+
+// logPicked says what the filter kept and why it left the rest, by release name only: a
+// stream's address can carry a debrid key, so it stays out.
+func logPicked(kind, id string, p Picked) {
+	why := map[Why]int{}
+	for _, c := range p.Left {
+		why[c.Why]++
+	}
+	var left []string
+	for w, n := range why {
+		left = append(left, string(w)+"="+itoa(n))
+	}
+	slices.Sort(left)
+	heights := map[int]int{}
+	for _, c := range p.Kept {
+		heights[c.Height]++
+	}
+	var kept []string
+	for h, n := range heights {
+		kept = append(kept, itoa(h)+"p="+itoa(n))
+	}
+	slices.Sort(kept)
+	var top []string
+	for _, c := range p.Kept[:min(len(p.Kept), loggedChoices)] {
+		top = append(
+			top,
+			fmt.Sprintf("%d %dp %s %s", c.Score, c.Height, c.Codec, release(c.Stream)),
+		)
+	}
+	slog.Info("stremio streams picked", "kind", kind, "id", id, "kept", len(p.Kept),
+		"heights", strings.Join(kept, " "), "left", strings.Join(left, " "), "top", top)
+}
+
+// release is the first line of a stream's title or description, cut short.
+func release(s Stream) string {
+	t := s.Title
+	if t == "" {
+		t = s.Description
+	}
+	t, _, _ = strings.Cut(t, "\n")
+	if r := []rune(t); len(r) > 60 {
+		t = string(r[:60])
+	}
+	return t
 }
