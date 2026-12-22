@@ -60,10 +60,24 @@ type Options struct {
 type Row struct {
 	Addon   Addon
 	Catalog Catalog
+	// Genre narrows the row to one of the catalog's genres; empty shows them all.
+	Genre string
 }
 
 // Key names the row among all addons' catalogs.
-func (r Row) Key() string { return r.Addon.Base + "|" + r.Catalog.Type + "|" + r.Catalog.ID }
+func (r Row) Key() string {
+	return r.Addon.Base + "|" + r.Catalog.Type + "|" + r.Catalog.ID + "|" + r.Genre
+}
+
+// Genres are the genres the row's catalog can be narrowed to.
+func (r Row) Genres() []string {
+	for _, e := range r.Catalog.Extra {
+		if e.Name == "genre" {
+			return e.Options
+		}
+	}
+	return nil
+}
 
 // Hit is what one catalog found for a search.
 type Hit struct {
@@ -85,6 +99,8 @@ type shelf[T any] struct {
 	at     time.Time
 	busy   bool
 	loaded bool
+	// end is a catalog that gave no more items when asked for its next page.
+	end bool
 }
 
 type Service struct {
@@ -324,7 +340,7 @@ func (s *Service) Row(r Row) ([]Preview, bool, error) {
 		func() map[string]*shelf[Preview] { return s.rows },
 		r.Key(),
 		func(ctx context.Context) ([]Preview, error) {
-			return s.client.Catalog(ctx, r.Addon, r.Catalog, 0, "")
+			return s.client.Page(ctx, r.Addon, r.Catalog, Page{Genre: r.Genre})
 		},
 	)
 }

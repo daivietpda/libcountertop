@@ -2780,6 +2780,8 @@ stream:
   media: Media
   voice: Voice
 stremio:
+  genre:
+    all: 'All genres'
   remaining: '{{.Left}} left'
   short: 'S{{.S}} E{{.E}}'
   watching: 'Continue watching'

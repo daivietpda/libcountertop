@@ -67,12 +67,17 @@ func (a *App) rows(w *gogui.Window) gogui.View {
 		views = append(views, row)
 	}
 	for i, r := range rows {
+		r.Genre = a.genre(r)
 		items, loaded, err := a.o.Stremio.Row(r)
-		if loaded && (err != nil || len(items) == 0) {
+		if loaded && (err != nil || len(items) == 0) && r.Genre == "" {
 			continue
 		}
-		views = append(views, a.row(w, "stremio-row-"+strconv.Itoa(i), title(r), items, loaded,
-			near.has(len(views))))
+		id := "stremio-row-" + strconv.Itoa(i)
+		views = append(views, a.row(w, id, title(r), items, loaded, near.has(len(views)), rowExtra{
+			more:   func() { a.o.Stremio.More(r) },
+			paging: a.o.Stremio.Paging(r),
+			genres: a.genreChips(id, r),
+		}))
 	}
 	if len(views) == 0 {
 		return note(say.T("stremio.empty"))
@@ -93,7 +98,7 @@ func (a *App) found(w *gogui.Window, query string) gogui.View {
 	views := make([]gogui.View, 0, len(hits))
 	for i, h := range hits {
 		views = append(views, a.row(w, "stremio-found-"+strconv.Itoa(i), title(h.Row), h.Items,
-			true, near.has(i)))
+			true, near.has(i), rowExtra{}))
 	}
 	return a.scroll(foundScroll, views)
 }
@@ -115,11 +120,23 @@ func title(r stremio.Row) string {
 	return name
 }
 
+// rowExtra is what a home row has beyond its cards.
+type rowExtra struct {
+	// more asks for the row's next page; nil for a row that doesn't page.
+	more func()
+	// paging is a next page on its way.
+	paging bool
+	// genres is the genre chooser beside the heading and under it; nil for a catalog without
+	// genres.
+	genres *chips
+}
+
 func (a *App) row(
 	w *gogui.Window,
 	id, heading string,
 	items []stremio.Preview,
 	loaded, shown bool,
+	extra rowExtra,
 ) gogui.View {
 	side := style.Reach() * cardUnits
 	head := gogui.CurrentTheme().Cfg.TextStyleDef
@@ -133,9 +150,19 @@ func (a *App) row(
 		if shown {
 			near = onScreen(w, id, side+gogui.CurrentTheme().SpacingMedium, float32(vw))
 		}
-		cards := make([]gogui.View, 0, len(items))
+		cards := make([]gogui.View, 0, len(items)+1)
 		for i, it := range items {
 			cards = append(cards, a.card(w, id+"-"+strconv.Itoa(i), it, side, near.has(i)))
+		}
+		// Reaching the row's last cards asks for the next page.
+		if shown && extra.more != nil && near.has(len(items)-1) {
+			extra.more()
+		}
+		if extra.paging {
+			cards = append(cards, widgets.Spinner(int(side), int(side*tall)))
+		}
+		if len(items) == 0 {
+			cards = append(cards, wrap(say.T("stremio.nothing"), widgets.Secondary()))
 		}
 		bar := gogui.CurrentTheme().ScrollbarStyle
 		line = gogui.Row(gogui.ContainerCfg{
@@ -145,9 +172,20 @@ func (a *App) row(
 			OnGesture: a.o.UI.HoldStill, Content: cards,
 		})
 	}
+	top := gogui.View(gogui.Label(heading, head))
+	content := []gogui.View{top, line}
+	if g := extra.genres; g != nil {
+		content[0] = gogui.Row(gogui.ContainerCfg{
+			Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingMedium,
+			VAlign: gogui.VAlignMiddle, Content: []gogui.View{top, g.toggle},
+		})
+		if g.list != nil {
+			content = []gogui.View{content[0], g.list, line}
+		}
+	}
 	return gogui.Column(gogui.ContainerCfg{
 		Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingSmall,
-		Content: []gogui.View{gogui.Label(heading, head), line},
+		Content: content,
 	})
 }
 

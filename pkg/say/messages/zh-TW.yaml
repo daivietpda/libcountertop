@@ -2780,6 +2780,8 @@ stream:
   media: 媒體
   voice: 語音
 stremio:
+  genre:
+    all: '所有類型'
   remaining: '剩餘 {{.Left}}'
   short: 'S{{.S}} E{{.E}}'
   watching: '繼續觀看'

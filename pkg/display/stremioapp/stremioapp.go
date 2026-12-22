@@ -69,6 +69,10 @@ type App struct {
 	starting string
 	// captionsOpen shows the subtitle tracks to pick from over the video.
 	captionsOpen bool
+	// genres narrows home rows to a genre, by the row's key with no genre; genreOpen is the
+	// row whose genres are shown to pick from.
+	genres    map[string]string
+	genreOpen string
 }
 
 func New(o Options) *App {

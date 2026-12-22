@@ -2767,6 +2767,8 @@ stream:
   media: Media
   voice: Voce
 stremio:
+  genre:
+    all: 'Tutti i generi'
   remaining: 'Mancano {{.Left}}'
   short: 'S{{.S}} E{{.E}}'
   watching: 'Continua a guardare'

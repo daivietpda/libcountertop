@@ -2765,6 +2765,8 @@ stream:
   media: Medien
   voice: Sprache
 stremio:
+  genre:
+    all: 'Alle Genres'
   remaining: 'Noch {{.Left}}'
   short: 'S{{.S}} E{{.E}}'
   watching: 'Weiterschauen'
