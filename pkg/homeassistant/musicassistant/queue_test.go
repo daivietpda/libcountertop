@@ -132,8 +132,33 @@ func TestAPictureThatFailedIsAskedForAgain(t *testing.T) {
 	tracks := []homeassistant.QueuedTrack{{Title: "Three", Image: srv.URL + "/3.jpg"}}
 	q.picture(tracks)
 	q.picture(tracks)
-	if got := q.art[srv.URL+"/3.jpg"]; string(got) != "jpeg" {
+	if got := q.art[srv.URL+"/3.jpg"].raw; string(got) != "jpeg" {
 		t.Errorf("after a failure and a retry the picture is %q", got)
+	}
+}
+
+func TestOnlyTheCurrentQueuesPicturesAreKept(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(r.URL.Path))
+	}))
+	defer srv.Close()
+
+	q := New(Options{Client: srv.Client()})
+	q.picture([]homeassistant.QueuedTrack{
+		{Title: "One", Image: srv.URL + "/1.jpg"},
+		{Title: "Two", Image: srv.URL + "/2.jpg"},
+	})
+	q.picture([]homeassistant.QueuedTrack{
+		{Title: "Two", Image: srv.URL + "/2.jpg"},
+		{Title: "Three", Image: srv.URL + "/3.jpg"},
+	})
+	if _, ok := q.art[srv.URL+"/1.jpg"]; ok {
+		t.Error("a picture from the queue before is still kept")
+	}
+	for _, name := range []string{"/2.jpg", "/3.jpg"} {
+		if got := q.art[srv.URL+name].raw; string(got) != name {
+			t.Errorf("the picture for %s is %q", name, got)
+		}
 	}
 }
 

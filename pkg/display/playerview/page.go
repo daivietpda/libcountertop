@@ -73,7 +73,7 @@ func (p *Renderer) Body(w *gogui.Window) gogui.View {
 	now := p.options.Player.Now()
 	vw, vh := w.WindowSize()
 	whole := ui.Rect{W: vw, H: vh}
-	cover := ui.Picture(now.Art, now.ArtID)
+	cover := p.large.picture(now.Art, now.ArtID)
 	l := newLook(cover != nil, vw, vh)
 	pad := float32(min(vw, vh)) * edgeShare
 	b := p.badge(w, now, l, float32(vw)*wideShare-2*pad)
@@ -292,10 +292,10 @@ func (p *Renderer) track(
 	gap := gogui.CurrentTheme().Cfg.SpacingMedium
 	var content []gogui.View
 	used := side + 2*float32(gogui.PadSmall)
-	if art := ui.Picture(tr.Art, tr.ArtID); art != nil {
+	if src, _, ok := thumbnail(tr.Art, tr.ArtID, side, side, true); ok {
 		content = append(
 			content,
-			gogui.Image(gogui.ImageCfg{Src: Squared(art), Width: side, Height: side}),
+			gogui.Image(gogui.ImageCfg{Src: src, Width: side, Height: side}),
 		)
 	} else {
 		st := iconStyle(l.dim.Color)
@@ -386,7 +386,7 @@ func coverBackdrop(cover *ui.Image, vw, vh int) gogui.View {
 
 func Backdrop(img *ui.Image) string {
 	w, h := img.Size()
-	key := fmt.Sprintf("backdrop/%p/%dx%d", img, w, h)
+	key := imageKey(backdropKind, img)
 	if gogui.HasImage(key) {
 		return "mem:" + key
 	}

@@ -50,6 +50,7 @@ type Renderer struct {
 	casting casting
 	nearby  nearby
 	guide   guiding
+	large   largeCover
 }
 
 func New(o Dependencies) *Renderer { return &Renderer{options: o, kit: o.UI.Toolkit} }

@@ -52,7 +52,7 @@ func (p *Renderer) Mini(w *gogui.Window) gogui.View {
 		return nil
 	}
 	vw, vh := w.WindowSize()
-	cover := ui.Picture(now.Art, now.ArtID)
+	cover := p.large.picture(now.Art, now.ArtID)
 	l := newLook(cover != nil, vw, vh)
 	side := l.unit * miniUnits
 

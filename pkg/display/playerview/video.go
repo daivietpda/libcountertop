@@ -401,15 +401,15 @@ func (pv *Renderer) videoNext(
 			HAlign:  gogui.HAlignCenter,
 			VAlign:  gogui.VAlignMiddle,
 		}
-		if img := ui.Picture(tr.Art, tr.ArtID); img != nil {
-			iw, ih := img.Size()
+		if src, size, ok := thumbnail(tr.Art, tr.ArtID, cardW, cardW, false); ok {
+			iw, ih := size.X, size.Y
 			fw, fh := cardW/float32(max(iw, 1)), cardH/float32(max(ih, 1))
 			s := max(fw, fh)
 			if ih > iw {
 				s, box.Color = min(fw, fh), gogui.ColorTransparent
 			}
 			box.Content = []gogui.View{gogui.Image(gogui.ImageCfg{
-				Src:    Still(img),
+				Src:    src,
 				Width:  float32(iw) * s,
 				Height: float32(ih) * s,
 			})}

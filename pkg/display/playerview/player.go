@@ -59,9 +59,20 @@ func (s *scrub) shown(elapsed time.Duration) time.Duration {
 	return elapsed
 }
 
+const (
+	stillKind    = "art"
+	squaredKind  = "cover"
+	backdropKind = "backdrop"
+)
+
+func imageKey(kind string, img *ui.Image) string {
+	w, h := img.Size()
+	return fmt.Sprintf("%s/%p/%dx%d", kind, img, w, h)
+}
+
 func Still(img *ui.Image) string {
 	w, h := img.Size()
-	key := fmt.Sprintf("art/%p/%dx%d", img, w, h)
+	key := imageKey(stillKind, img)
 	if gogui.HasImage(key) {
 		return "mem:" + key
 	}
@@ -72,7 +83,7 @@ func Squared(img *ui.Image) string {
 	w, h := img.Size()
 	side := min(w, h)
 	x0, y0 := (w-side)/2, (h-side)/2
-	key := fmt.Sprintf("cover/%p/%dx%d", img, w, h)
+	key := imageKey(squaredKind, img)
 	if gogui.HasImage(key) {
 		return "mem:" + key
 	}
