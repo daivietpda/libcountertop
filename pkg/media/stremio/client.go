@@ -1,6 +1,7 @@
 package stremio
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -34,6 +35,9 @@ type Client struct {
 	HTTP *http.Client
 	// Agent is sent as the User-Agent; empty sends the package's Agent.
 	Agent string
+	// LinkURL and AccountURL are Stremio's sign-in and account services; empty uses LinkAPI
+	// and AccountAPI.
+	LinkURL, AccountURL string
 }
 
 // Pair is one catalog extra, sent in the order given.
@@ -205,9 +209,25 @@ func component(s string) string {
 }
 
 func (c Client) fetch(ctx context.Context, address string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	return c.call(ctx, http.MethodGet, address, nil, out)
+}
+
+// call sends a request, with body as JSON when it isn't nil, and reads a JSON reply into out.
+func (c Client) call(ctx context.Context, method, address string, body any, out any) error {
+	var sent io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		sent = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, sent)
 	if err != nil {
 		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Accept", "application/json")
 	agent := c.Agent

@@ -2771,6 +2771,26 @@ stream:
   media: Media
   voice: Voce
 stremio:
+  account:
+    _: 'Account Stremio'
+    again: 'Nuovo codice'
+    asking: 'Richiesta del codice di accesso…'
+    ended: 'L''accesso è scaduto; accedi di nuovo'
+    enter: 'e inserisci'
+    expired: 'Il codice è scaduto'
+    failed: 'Impossibile raggiungere Stremio per accedere'
+    follows: 'L''elenco degli addon segue il tuo account Stremio; aggiungi gli addon in Stremio e poi tocca Sincronizza addon'
+    go: 'Su un telefono o computer, apri'
+    hint: 'Prendi l''elenco degli addon dal tuo account Stremio con un codice breve'
+    keep: 'L''elenco degli addon resta com''è'
+    signin: 'Accedi a Stremio'
+    signout: 'Esci da Stremio'
+    sync: 'Sincronizza addon'
+    synced: '{{.N}} addon, alle {{.At}}'
+    syncfailed: 'Sincronizzazione non riuscita'
+    syncing: 'Sincronizzazione…'
+    title: 'Accedi a Stremio'
+    waiting: 'In attesa di conferma…'
   addons: Add-on
   app: Stremio
   broken: 'Impossibile leggere {{.N}} add-on'

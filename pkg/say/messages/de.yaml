@@ -2769,6 +2769,26 @@ stream:
   media: Medien
   voice: Sprache
 stremio:
+  account:
+    _: 'Stremio-Konto'
+    again: 'Neuen Code holen'
+    asking: 'Anmeldecode wird geholt…'
+    ended: 'Die Anmeldung ist abgelaufen; melde dich neu an'
+    enter: 'und gib ein'
+    expired: 'Der Code ist abgelaufen'
+    failed: 'Stremio für die Anmeldung nicht erreichbar'
+    follows: 'Die Addon-Liste folgt deinem Stremio-Konto; füge Addons in Stremio hinzu und tippe auf Addons abgleichen'
+    go: 'Öffne auf einem Handy oder Computer'
+    hint: 'Die Addon-Liste mit einem kurzen Code aus deinem Stremio-Konto holen'
+    keep: 'Die Addon-Liste bleibt, wie sie ist'
+    signin: 'Bei Stremio anmelden'
+    signout: 'Von Stremio abmelden'
+    sync: 'Addons abgleichen'
+    synced: '{{.N}} Addons, um {{.At}}'
+    syncfailed: 'Abgleich fehlgeschlagen'
+    syncing: 'Wird abgeglichen…'
+    title: 'Bei Stremio anmelden'
+    waiting: 'Warte auf Bestätigung…'
   addons: Add-ons
   app: Stremio
   broken: '{{.N}} Add-ons konnten nicht gelesen werden'

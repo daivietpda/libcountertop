@@ -2784,6 +2784,26 @@ stream:
   media: 媒體
   voice: 語音
 stremio:
+  account:
+    _: 'Stremio 帳號'
+    again: '取得新代碼'
+    asking: '正在取得登入代碼…'
+    ended: '登入已失效，請重新登入'
+    enter: '並輸入'
+    expired: '代碼已過期'
+    failed: '無法連線到 Stremio 登入'
+    follows: '附加元件清單跟隨你的 Stremio 帳號；在 Stremio 新增附加元件後點「同步附加元件」'
+    go: '在手機或電腦上開啟'
+    hint: '用簡短代碼從你的 Stremio 帳號取得附加元件清單'
+    keep: '附加元件清單會保持不變'
+    signin: '登入 Stremio'
+    signout: '登出 Stremio'
+    sync: '同步附加元件'
+    synced: '{{.N}} 個附加元件，於 {{.At}}'
+    syncfailed: '無法同步'
+    syncing: '同步中…'
+    title: '登入 Stremio'
+    waiting: '等待確認…'
   addons: 附加元件
   app: Stremio
   broken: '{{.N}} 個附加元件無法讀取'
