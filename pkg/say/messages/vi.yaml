@@ -2767,6 +2767,26 @@ stream:
   media: Media
   voice: Giọng nói
 stremio:
+  account:
+    _: 'Tài khoản Stremio'
+    again: 'Lấy mã mới'
+    asking: 'Đang lấy mã đăng nhập…'
+    ended: 'Phiên đăng nhập đã hết, hãy đăng nhập lại'
+    enter: 'và nhập'
+    expired: 'Mã đã hết hạn'
+    failed: 'Không kết nối được Stremio để đăng nhập'
+    follows: 'Danh sách addon lấy theo tài khoản Stremio; thêm addon trong Stremio rồi bấm Đồng bộ addon'
+    go: 'Trên điện thoại hoặc máy tính, mở'
+    hint: 'Lấy danh sách addon từ tài khoản Stremio của bạn bằng một mã ngắn'
+    keep: 'Danh sách addon vẫn giữ nguyên'
+    signin: 'Đăng nhập Stremio'
+    signout: 'Đăng xuất Stremio'
+    sync: 'Đồng bộ addon'
+    synced: '{{.N}} addon, lúc {{.At}}'
+    syncfailed: 'Không đồng bộ được'
+    syncing: 'Đang đồng bộ…'
+    title: 'Đăng nhập Stremio'
+    waiting: 'Đang chờ xác nhận…'
   addons: Addon
   app: Stremio
   broken: 'Không đọc được {{.N}} addon'

@@ -114,6 +114,9 @@ func (a *App) Screen(v shell.View) *navigation.Screen {
 
 func (a *App) gated(build func(*gogui.Window) gogui.View) func(*gogui.Window) gogui.View {
 	return func(w *gogui.Window) gogui.View {
+		if a.o.Stremio.Signing() {
+			return a.signing(w)
+		}
 		switch a.o.Stremio.Status() {
 		case stremio.NoAddons:
 			return a.noAddons()

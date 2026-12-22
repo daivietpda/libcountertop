@@ -48,6 +48,9 @@ type Options struct {
 	// Subtitles is a subtitles addon asked when none of the addons serves subtitles. Empty asks
 	// none.
 	Subtitles string
+	// LinkAPI and AccountAPI are Stremio's sign-in and account services; empty uses Stremio's
+	// own.
+	LinkAPI, AccountAPI string
 	// Limits is what the display can play; streams past it are left out.
 	Limits func() Limits
 	Redraw func()
@@ -103,13 +106,19 @@ type Service struct {
 	metas      map[string]*shelf[Meta]
 	streams    map[string]*shelf[Picked]
 	subsAddon  *Addon
+	sign       signing
+	synced     syncing
 }
 
 func New(o Options) *Service {
 	if o.HTTP == nil {
 		o.HTTP = http.DefaultClient
 	}
-	s := &Service{o: o, client: Client{HTTP: o.HTTP}, player: NewPlayer(o.Player)}
+	s := &Service{
+		o:      o,
+		client: Client{HTTP: o.HTTP, LinkURL: o.LinkAPI, AccountURL: o.AccountAPI},
+		player: NewPlayer(o.Player),
+	}
 	s.player.onEnd = s.playNext
 	s.knobs = &setting.Controls[schema.Stremio]{
 		Table:  NewTable(),
@@ -162,6 +171,11 @@ func (s *Service) forget() {
 // Status is where the addons stand.
 func (s *Service) Status() Status {
 	if len(s.o.Settings.Read().Addons) == 0 {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.synced.busy {
+			return Loading
+		}
 		return NoAddons
 	}
 	s.mu.Lock()
@@ -192,6 +206,9 @@ func (s *Service) Broken() []string {
 
 // Open reads the addons' manifests unless they were read lately.
 func (s *Service) Open() {
+	if s.due() {
+		s.Sync()
+	}
 	wanted := s.o.Settings.Read().Addons
 	if len(wanted) == 0 {
 		return

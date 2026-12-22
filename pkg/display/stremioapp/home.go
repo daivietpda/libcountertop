@@ -27,6 +27,14 @@ func (a *App) homePage(w *gogui.Window) gogui.View {
 			e.Window.InvalidateLayout()
 		},
 	}, a.commit)
+	if !a.o.Stremio.SignedIn() {
+		field = gogui.Row(gogui.ContainerCfg{
+			Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingMedium,
+			VAlign: gogui.VAlignMiddle,
+			Content: []gogui.View{field, a.chip("stremio-home-signin", "mdi:account-arrow-right",
+				say.T("stremio.account.signin"), false, a.o.Stremio.SignIn)},
+		})
+	}
 	var body gogui.View
 	if query != "" {
 		body = a.found(w, query)

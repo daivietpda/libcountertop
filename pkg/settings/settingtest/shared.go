@@ -324,5 +324,7 @@ var Shared = Coverage{
 		"Twitch.User":              "the Twitch user id the token belongs to",
 		"Twitch.Login":             "the Twitch login the token belongs to",
 		"Twitch.Name":              "the Twitch display name, shown in the Twitch settings",
+		"Stremio.Account":          "the Stremio account key, from signing in with a code on the Stremio app",
+		"Stremio.Email":            "the Stremio account's email, shown in the Stremio settings",
 	},
 }

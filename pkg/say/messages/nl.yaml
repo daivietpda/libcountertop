@@ -2765,6 +2765,26 @@ stream:
   media: Media
   voice: Spraak
 stremio:
+  account:
+    _: 'Stremio-account'
+    again: 'Nieuwe code'
+    asking: 'Inlogcode ophalen…'
+    ended: 'De aanmelding is verlopen; log opnieuw in'
+    enter: 'en voer in'
+    expired: 'De code is verlopen'
+    failed: 'Stremio niet bereikbaar om in te loggen'
+    follows: 'De addonlijst volgt je Stremio-account; voeg addons toe in Stremio en tik op Addons synchroniseren'
+    go: 'Open op een telefoon of computer'
+    hint: 'Haal de addonlijst uit je Stremio-account met een korte code'
+    keep: 'De addonlijst blijft zoals hij is'
+    signin: 'Inloggen bij Stremio'
+    signout: 'Uitloggen bij Stremio'
+    sync: 'Addons synchroniseren'
+    synced: '{{.N}} addons, om {{.At}}'
+    syncfailed: 'Synchroniseren mislukt'
+    syncing: 'Synchroniseren…'
+    title: 'Inloggen bij Stremio'
+    waiting: 'Wachten op bevestiging…'
   addons: Add-ons
   app: Stremio
   broken: '{{.N}} add-ons konden niet gelezen worden'

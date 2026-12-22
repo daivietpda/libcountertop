@@ -18,8 +18,15 @@ const (
 func (a *App) noAddons() gogui.View {
 	return centered(
 		wrap(say.T("stremio.noaddons"), widgets.Secondary()),
-		a.chip("stremio-open-settings", "mdi:cog-outline", say.T("settings.title"), true,
-			func() { a.o.Shell.OpenSettings(a.Page()) }),
+		gogui.Row(gogui.ContainerCfg{
+			Sizing: gogui.FitFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingMedium,
+			Content: []gogui.View{
+				a.chip("stremio-signin", "mdi:account-arrow-right",
+					say.T("stremio.account.signin"), true, a.o.Stremio.SignIn),
+				a.chip("stremio-open-settings", "mdi:cog-outline", say.T("settings.title"),
+					false, func() { a.o.Shell.OpenSettings(a.Page()) }),
+			},
+		}),
 	)
 }
 

@@ -2780,6 +2780,26 @@ stream:
   media: Media
   voice: Voice
 stremio:
+  account:
+    _: 'Stremio account'
+    again: 'Get a new code'
+    asking: 'Getting a sign-in code…'
+    ended: 'The sign-in ended; sign in again'
+    enter: 'and enter'
+    expired: 'The code expired'
+    failed: 'Couldn''t reach Stremio to sign in'
+    follows: 'The addon list follows your Stremio account; add addons in Stremio, then tap Sync addons'
+    go: 'On a phone or computer, open'
+    hint: 'Take the addon list from your Stremio account with a short code'
+    keep: 'The addon list stays as it is'
+    signin: 'Sign in to Stremio'
+    signout: 'Sign out of Stremio'
+    sync: 'Sync addons'
+    synced: '{{.N}} addons, at {{.At}}'
+    syncfailed: 'Couldn''t sync'
+    syncing: 'Syncing…'
+    title: 'Sign in to Stremio'
+    waiting: 'Waiting for confirmation…'
   addons: Addons
   app: Stremio
   broken: '{{.N}} addons could not be read'
