@@ -2864,6 +2864,14 @@ style:
   standard: Standaard
   terminal: Terminal
   title: Stijl
+subtitles:
+  lang:
+    eng: Engels
+    vie: Vietnamees
+  none: Geen ondertiteling
+  off: Uit
+  reading: Ondertiteling laden…
+  title: Ondertiteling
 sync:
   busy: '{{.Peer}} is bezet'
   cancelled: Synchronisatie geannuleerd

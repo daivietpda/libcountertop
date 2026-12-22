@@ -2879,6 +2879,14 @@ style:
   standard: 標準
   terminal: 終端機
   title: 風格
+subtitles:
+  lang:
+    eng: 英文
+    vie: 越南文
+  none: 沒有字幕
+  off: 關閉
+  reading: 正在載入字幕…
+  title: 字幕
 sync:
   busy: '{{.Peer}} 忙碌中'
   cancelled: 已取消同步
