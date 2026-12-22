@@ -32,6 +32,9 @@ func TestAnMKVWithH264ShowsPicturesAndPlaysSound(t *testing.T) {
 	if !tr.Pictured() {
 		t.Fatal("an H.264 MKV is not pictured")
 	}
+	if s := tr.Showing(); s.Length <= 0 {
+		t.Fatalf("an MKV with a duration shows a length of %v", s.Length)
+	}
 	pic, err := tr.Live(context.Background())
 	if err != nil {
 		t.Fatal(err)
