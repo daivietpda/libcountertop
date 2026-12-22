@@ -48,6 +48,7 @@ type Choice struct {
 	Codec  string
 	TenBit bool
 	HDR    bool
+	ThreeD bool
 	Audio  string
 	Size   int64
 	Score  int
@@ -77,6 +78,7 @@ var (
 	reDTS    = regexp.MustCompile(`\b(dts(-?hd|-?x|-?ma)?|truehd)\b`)
 	reDolby  = regexp.MustCompile(`\b(e-?ac-?3|ac-?3|ddp?\+?|dd(p)?[ .]?[257]\.[01])\b`)
 	reAAC    = regexp.MustCompile(`\baac\b`)
+	re3D     = regexp.MustCompile(`\b(3d|h-?sbs|half-?sbs|sbs|h-?ou|half-?ou|h-?tab|mvc)\b`)
 	reSize   = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s?(gb|gib|mb|mib)\b`)
 	reDisc   = regexp.MustCompile(`\.(iso|img|rar|zip|7z|exe)\b`)
 )
@@ -126,6 +128,7 @@ func Read(s Stream, l Limits) Choice {
 	}
 	c.TenBit = reTenBit.MatchString(words)
 	c.HDR = reHDR.MatchString(words)
+	c.ThreeD = re3D.MatchString(words)
 	switch {
 	case reDTS.MatchString(words):
 		c.Audio = "dts"
@@ -194,6 +197,10 @@ func (c Choice) score(l Limits) int {
 	}
 	if c.Audio == "aac" {
 		n += 3
+	}
+	if c.ThreeD {
+		// A 3D cut plays as two squeezed pictures side by side, so it goes after every flat one.
+		n -= 200
 	}
 	if c.Size > 0 && c.Height > 0 {
 		// A 1080p film past about 20 GB is a remux; it plays, but strains Wi-Fi and the buffer.

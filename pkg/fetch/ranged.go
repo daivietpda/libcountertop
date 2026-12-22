@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	neturl "net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -284,7 +285,12 @@ func (r *Ranged) once(ctx context.Context, off, size int64) ([]byte, int64, erro
 	began := time.Now()
 	resp, err := r.client.Do(req)
 	if err != nil {
-		slog.Warn("fetch", "range", span, "size", size, "err", err, "took", time.Since(began))
+		err = bare(err)
+		if ctx.Err() != nil {
+			slog.Debug("fetch", "range", span, "size", size, "err", err, "took", time.Since(began))
+		} else {
+			slog.Warn("fetch", "range", span, "size", size, "err", err, "took", time.Since(began))
+		}
 		return nil, 0, err
 	}
 	defer resp.Body.Close()
@@ -301,10 +307,10 @@ func (r *Ranged) once(ctx context.Context, off, size int64) ([]byte, int64, erro
 			resp.Status,
 			"took",
 			time.Since(began),
-			"url",
-			url,
+			"host",
+			req.URL.Host,
 			"asked",
-			req.Header,
+			hide(req.Header),
 			"answered",
 			resp.Header,
 			"body",
@@ -437,4 +443,24 @@ func (r *Ranged) Close() error {
 	r.closed = true
 	r.cancel()
 	return nil
+}
+
+// bare drops the address from a failed request's error: a stream's address can carry an
+// account key in its path, and the error ends up in the log.
+func bare(err error) error {
+	if u, ok := errors.AsType[*neturl.Error](err); ok {
+		return fmt.Errorf("%s: %w", u.Op, u.Err)
+	}
+	return err
+}
+
+// hide copies request headers for the log without the ones that carry credentials.
+func hide(h http.Header) http.Header {
+	c := h.Clone()
+	for _, k := range []string{"Authorization", "Proxy-Authorization", "Cookie"} {
+		if c.Get(k) != "" {
+			c.Set(k, "hidden")
+		}
+	}
+	return c
 }

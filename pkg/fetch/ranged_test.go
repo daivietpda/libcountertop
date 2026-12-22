@@ -315,3 +315,23 @@ func TestARefusedChunkPartWayIsTriedAgain(t *testing.T) {
 		t.Errorf("the refused chunk was asked for %d times, want 3", n)
 	}
 }
+
+func TestRangedErrorsLeaveTheAddressOut(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	address := srv.URL + "/resolve/torbox/SECRETKEY/hash/file.mkv"
+	srv.Close()
+	r := NewRanged(
+		context.Background(),
+		srv.Client(),
+		address,
+		1<<20,
+		Chunks{Size: 1 << 16, Ahead: 1},
+	)
+	_, _, err := r.once(context.Background(), 0, 1024)
+	if err == nil {
+		t.Fatal("a closed server answered")
+	}
+	if strings.Contains(err.Error(), "SECRETKEY") {
+		t.Fatalf("the error names the address: %v", err)
+	}
+}

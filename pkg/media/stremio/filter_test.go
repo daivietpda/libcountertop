@@ -89,3 +89,28 @@ func TestPickPutsTheSurestStreamFirst(t *testing.T) {
 		t.Errorf("first choice %+v", kept[0])
 	}
 }
+
+func TestPickPutsThreeDLast(t *testing.T) {
+	found := []Found{{Addon: Addon{Manifest: Manifest{Name: "Torrentio TB"}}, Streams: []Stream{
+		{Title: "Dune 2021 3D BluRay 1080p HSBS x264 3.0 GB", URL: "https://a.example/hsbs.mp4"},
+		{Title: "Dune.2021.1080p.3D.Half-OU.x264", URL: "https://a.example/hou.mkv"},
+		{Title: "Dune 2021 720p WEB x264", URL: "https://a.example/720.mp4"},
+		{Title: "Dune 2021 1080p BluRay x264 AAC 2.4 GB", URL: "https://a.example/flat.mp4"},
+	}}}
+	kept, _ := Pick(found, m10)
+	if len(kept) != 4 {
+		t.Fatalf("kept %d, want 4", len(kept))
+	}
+	if kept[0].Stream.URL != "https://a.example/flat.mp4" ||
+		kept[1].Stream.URL != "https://a.example/720.mp4" {
+		t.Fatalf("flat streams not first: %s, %s", kept[0].Stream.URL, kept[1].Stream.URL)
+	}
+	for _, k := range kept[2:] {
+		if !k.ThreeD {
+			t.Errorf("%s should read as 3D", k.Stream.URL)
+		}
+	}
+	if Read(Stream{Title: "Dune 2021 1080p x264", URL: "https://a.example/x.mp4"}, m10).ThreeD {
+		t.Error("a flat stream read as 3D")
+	}
+}
