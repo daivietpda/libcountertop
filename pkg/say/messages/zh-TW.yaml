@@ -1988,9 +1988,8 @@ lovelace:
   entity:
     dashboard: 儀表板
     saver_dashboard: 螢幕保護程式儀表板
-    saver_scale: 螢幕保護程式轉譯比例
+    saver_kept: 保持螢幕保護程式載入
     saver_view: 螢幕保護程式檢視
-    scale: 儀表板轉譯比例
     theme: 儀表板主題
     user: 儀表板使用者
     view: 儀表板檢視
@@ -2002,8 +2001,6 @@ lovelace:
     integration: 在 Home Assistant 中安裝 EchoLocal 整合
     user: 在「設定 › 儀表板」中選擇使用者
   loading: 正在載入 Home Assistant
-  scale:
-    value: '{{.N}}%'
   setting:
     dashboard:
       _: 儀表板
@@ -2014,15 +2011,12 @@ lovelace:
     saver_dashboard:
       _: 螢幕保護程式儀表板
       help: 作為螢幕保護程式顯示的 Home Assistant 儀表板；留空使用預設儀表板
-    saver_scale:
-      _: 螢幕保護程式轉譯比例
-      help: 螢幕保護程式儀表板頁面的縮放，範圍 50 至 100%
+    saver_kept:
+      _: 保持螢幕保護程式載入
+      help: 螢幕保護程式儀表板在兩次螢幕保護之間於背景保持開啟
     saver_view:
       _: 螢幕保護程式檢視
       help: 要開啟的螢幕保護程式儀表板檢視；留空開啟第一個檢視
-    scale:
-      _: 轉譯比例
-      help: Home Assistant 儀表板頁面的縮放，範圍 50 至 100%
     sidebar:
       _: 側邊欄
       help: 儀表板旁的 Home Assistant 側邊欄

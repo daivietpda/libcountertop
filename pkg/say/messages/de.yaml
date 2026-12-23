@@ -1982,9 +1982,8 @@ lovelace:
   entity:
     dashboard: Dashboard
     saver_dashboard: Bildschirmschoner-Dashboard
-    saver_scale: Darstellungsgröße des Bildschirmschoners
+    saver_kept: Bildschirmschoner geladen lassen
     saver_view: Bildschirmschoner-Ansicht
-    scale: Darstellungsgröße des Dashboards
     theme: Dashboard-Design
     user: Dashboard-Benutzer
     view: Dashboard-Ansicht
@@ -1996,8 +1995,6 @@ lovelace:
     integration: Installiere die EchoLocal-Integration in Home Assistant
     user: Wähle einen Benutzer unter Einstellungen › Dashboard
   loading: Home Assistant wird geladen
-  scale:
-    value: '{{.N}} %'
   setting:
     dashboard:
       _: Dashboard
@@ -2008,15 +2005,12 @@ lovelace:
     saver_dashboard:
       _: Bildschirmschoner-Dashboard
       help: Home-Assistant-Dashboard als Bildschirmschoner; leer nutzt das Standard-Dashboard
-    saver_scale:
-      _: Darstellungsgröße des Bildschirmschoners
-      help: Zoom der Bildschirmschoner-Dashboardseite, von 50 bis 100 Prozent
+    saver_kept:
+      _: Bildschirmschoner geladen lassen
+      help: Das Bildschirmschoner-Dashboard bleibt zwischen den Bildschirmschonern im Hintergrund geöffnet
     saver_view:
       _: Bildschirmschoner-Ansicht
       help: Zu öffnende Ansicht des Bildschirmschoner-Dashboards; leer öffnet die erste Ansicht
-    scale:
-      _: Darstellungsgröße
-      help: Zoom der Home-Assistant-Dashboardseite, von 50 bis 100 Prozent
     sidebar:
       _: Seitenleiste
       help: Die Seitenleiste von Home Assistant neben dem Dashboard

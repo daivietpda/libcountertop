@@ -1982,9 +1982,8 @@ lovelace:
   entity:
     dashboard: Bảng điều khiển
     saver_dashboard: Bảng điều khiển màn hình chờ
-    saver_scale: Tỷ lệ hiển thị màn hình chờ
+    saver_kept: Giữ màn hình chờ luôn được tải
     saver_view: Chế độ xem màn hình chờ
-    scale: Tỷ lệ hiển thị bảng điều khiển
     theme: Giao diện bảng điều khiển
     user: Người dùng bảng điều khiển
     view: Chế độ xem bảng điều khiển
@@ -1996,8 +1995,6 @@ lovelace:
     integration: Cài tích hợp EchoLocal trong Home Assistant
     user: Chọn người dùng trong Cài đặt › Bảng điều khiển
   loading: Đang tải Home Assistant
-  scale:
-    value: '{{.N}}%'
   setting:
     dashboard:
       _: Bảng điều khiển
@@ -2008,15 +2005,12 @@ lovelace:
     saver_dashboard:
       _: Bảng điều khiển màn hình chờ
       help: Bảng điều khiển Home Assistant dùng làm trình bảo vệ màn hình; để trống thì dùng mặc định
-    saver_scale:
-      _: Tỷ lệ hiển thị màn hình chờ
-      help: Mức thu phóng trang bảng điều khiển của trình bảo vệ màn hình, từ 50 đến 100 phần trăm
+    saver_kept:
+      _: Giữ màn hình chờ luôn được tải
+      help: Bảng điều khiển màn hình chờ vẫn mở trong nền giữa các lần màn hình chờ
     saver_view:
       _: Chế độ xem màn hình chờ
       help: Chế độ xem mở trên bảng điều khiển của trình bảo vệ màn hình; để trống thì mở chế độ xem đầu
-    scale:
-      _: Tỷ lệ hiển thị
-      help: Mức thu phóng trang bảng điều khiển Home Assistant, từ 50 đến 100 phần trăm
     sidebar:
       _: Thanh bên
       help: Thanh bên của Home Assistant cạnh bảng điều khiển

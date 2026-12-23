@@ -1982,9 +1982,8 @@ lovelace:
   entity:
     dashboard: Dashboard
     saver_dashboard: Dashboard del salvaschermo
-    saver_scale: Scala di rendering del salvaschermo
+    saver_kept: Mantieni caricato il salvaschermo
     saver_view: Vista del salvaschermo
-    scale: Scala di rendering della dashboard
     theme: Tema della dashboard
     user: Utente della dashboard
     view: Vista della dashboard
@@ -1996,8 +1995,6 @@ lovelace:
     integration: Installa l'integrazione EchoLocal in Home Assistant
     user: Scegli un utente in Impostazioni › Dashboard
   loading: Caricamento di Home Assistant
-  scale:
-    value: '{{.N}}%'
   setting:
     dashboard:
       _: Dashboard
@@ -2008,15 +2005,12 @@ lovelace:
     saver_dashboard:
       _: Dashboard del salvaschermo
       help: Dashboard di Home Assistant mostrata come salvaschermo; vuoto usa quella predefinita
-    saver_scale:
-      _: Scala di rendering del salvaschermo
-      help: Zoom della pagina dashboard del salvaschermo, dal 50 al 100 percento
+    saver_kept:
+      _: Mantieni caricato il salvaschermo
+      help: La dashboard del salvaschermo resta aperta in background tra un salvaschermo e l'altro
     saver_view:
       _: Vista del salvaschermo
       help: Vista della dashboard del salvaschermo da aprire; vuoto apre la prima
-    scale:
-      _: Scala di rendering
-      help: Zoom della pagina dashboard di Home Assistant, dal 50 al 100 percento
     sidebar:
       _: Barra laterale
       help: La barra laterale di Home Assistant accanto alla dashboard
