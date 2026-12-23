@@ -101,6 +101,17 @@ actions:
       watch: (watch|put on) {channel}
       watch_service: (watch|put on) {channel} on iptv
     unknown: 我在 IPTV 上找不到 {{.Channel}}
+  stremio:
+    _: '開啟 Stremio 影片'
+    ending: 'on stremio'
+    failed: '無法連線到 Stremio 附加元件'
+    noaddons: '請先在此裝置上新增 Stremio 附加元件'
+    opening: '正在開啟 {{.Title}}'
+    sentence:
+      open: '(open|watch|find) [the] (movie|film|show|series) {title}'
+      open_service: '(open|watch|find) {title} on stremio'
+    unknown: '我在 Stremio 上找不到 {{.Title}}'
+    which: '請說出片名'
   personal:
     _: 個人請求
     reply:
@@ -1332,6 +1343,9 @@ features:
   speaker:
     _: 藍牙喇叭
     hint: 從手機透過藍牙播放
+  stremio:
+    _: Stremio
+    hint: 電影與影集的附加元件
   title: 已連線的服務
   twitch:
     _: Twitch
@@ -2774,6 +2788,75 @@ stream:
   main: 主要
   media: 媒體
   voice: 語音
+stremio:
+  genre:
+    all: '所有類型'
+  remaining: '剩餘 {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: '繼續觀看'
+  account:
+    _: 'Stremio 帳號'
+    again: '取得新代碼'
+    asking: '正在取得登入代碼…'
+    ended: '登入已失效，請重新登入'
+    enter: '並輸入'
+    expired: '代碼已過期'
+    failed: '無法連線到 Stremio 登入'
+    follows: '附加元件清單跟隨你的 Stremio 帳號；在 Stremio 新增附加元件後點「同步附加元件」'
+    go: '在手機或電腦上開啟'
+    hint: '用簡短代碼從你的 Stremio 帳號取得附加元件清單'
+    keep: '附加元件清單會保持不變'
+    signin: '登入 Stremio'
+    signout: '登出 Stremio'
+    sync: '同步附加元件'
+    synced: '{{.N}} 個附加元件，於 {{.At}}'
+    syncfailed: '無法同步'
+    syncing: '同步中…'
+    title: '登入 Stremio'
+    waiting: '等待確認…'
+  addons: 附加元件
+  app: Stremio
+  broken: '{{.N}} 個附加元件無法讀取'
+  empty: 您的附加元件在這裡沒有內容
+  episode: '第 {{.N}} 集'
+  failed: '{{.N}} 個附加元件沒有回應'
+  finding: 正在向您的附加元件尋找串流…
+  fromstart: '從頭開始'
+  group:
+    stremio: Stremio
+  kind:
+    channel: 頻道
+    movie: 電影
+    series: 影集
+    tv: 電視
+  loading: 正在讀取您的附加元件…
+  noaddons: 請在設定中新增 Stremio 附加元件
+  noepisodes: 沒有列出集數
+  norows: 您的附加元件沒有目錄；新增 Cinemeta 以取得電影與影集
+  nostreamaddon: 您的附加元件都沒有提供此項目的串流；請在設定中新增串流附加元件
+  nostreams: 找不到串流
+  nothing: 找不到結果
+  unplayable: 沒有可播放的串流
+  play: 播放
+  resume: '從 {{.At}} 繼續'
+  row: '{{.Name}} · {{.Kind}}'
+  search: 搜尋電影與影集
+  season: '第 {{.N}} 季'
+  setting:
+    addons:
+      _: 附加元件
+      help: Stremio 附加元件的 manifest 位址，每行一個，依詢問順序排列；Cinemeta 提供目錄，串流附加元件提供可播放的內容
+  specials: 特別篇
+  starting: 正在開始…
+  status:
+    _: 狀態
+    loading: 正在讀取附加元件…
+    noaddons: 尚未設定附加元件
+    ready: 就緒
+    unreachable: 無法連線至附加元件
+  streams: 串流
+  unreachable: 無法連線至您的附加元件
+  watched: '已看到 {{.At}}'
 style:
   eink: 電子墨水
   glass: 玻璃
@@ -3217,6 +3300,9 @@ voice:
       iptv:
         _: 觀看 IPTV
         help: 讓 Home Assistant Assist 語句播放 IPTV 頻道
+      stremio:
+        _: '開啟 Stremio 影片'
+        help: '讓 Home Assistant Assist 的語句（例如 "open the movie Dune"）在 Stremio 應用程式中開啟電影或影集'
       personal:
         _: 個人請求
         help: 讓「what's on my calendar」或「add milk to my list」等 Home Assistant Assist 語句以比對到聲音者的身分執行

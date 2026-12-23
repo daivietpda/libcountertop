@@ -70,6 +70,7 @@ var builtin = map[string]Section{
 	schema.AppTwitch:   SectionWatch,
 	schema.AppIPTV:     SectionWatch,
 	schema.AppCast:     SectionWatch,
+	schema.AppStremio:  SectionWatch,
 	schema.AppPhotos:   SectionWatch,
 }
 

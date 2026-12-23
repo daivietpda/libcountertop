@@ -186,7 +186,7 @@ func eventually(t *testing.T, what string, done func() bool) {
 func TestCaptionsShowTheFirstWantedTrack(t *testing.T) {
 	var reads, changes atomic.Int32
 	c := &Captions{
-		Wanted:  []string{"vi", "en"},
+		Wanted:  func() []string { return []string{"vi", "en"} },
 		Changed: func() { changes.Add(1) },
 		Read: func(_ context.Context, tr Track) ([]Cue, error) {
 			reads.Add(1)
@@ -202,7 +202,7 @@ func TestCaptionsShowTheFirstWantedTrack(t *testing.T) {
 		"tt1",
 		Sort(
 			[]Track{{URL: "https://s/en", Lang: "eng"}, {URL: "https://s/vi", Lang: "vie"}},
-			c.Wanted,
+			c.Wanted(),
 			0,
 		),
 	)

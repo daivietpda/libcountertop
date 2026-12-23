@@ -128,6 +128,7 @@ var builtin = []string{
 	schema.AppTwitch, schema.AppRecipes, schema.AppThermostat, schema.AppTimers,
 	schema.AppHomeAlarm, schema.AppTV, schema.AppYouTube, schema.AppIPTV,
 	schema.AppCast,
+	schema.AppStremio,
 }
 
 // edit changes one slot of a fresh copy of the list, so the saved list is never written in place.

@@ -101,6 +101,17 @@ actions:
       watch: (xem|mở) {channel}
       watch_service: (xem|mở) {channel} trên iptv
     unknown: Tôi không tìm thấy {{.Channel}} trên IPTV
+  stremio:
+    _: 'Mở phim Stremio'
+    ending: 'trên stremio'
+    failed: 'Không kết nối được các addon Stremio'
+    noaddons: 'Hãy thêm addon Stremio trên thiết bị này trước'
+    opening: 'Đang mở {{.Title}}'
+    sentence:
+      open: '(mở|xem|tìm) phim {title}'
+      open_service: '(mở|xem|tìm) {title} trên stremio'
+    unknown: 'Tôi không tìm thấy {{.Title}} trên Stremio'
+    which: 'Hãy nói tên phim'
   personal:
     _: Yêu cầu cá nhân
     reply:
@@ -1326,6 +1337,9 @@ features:
   speaker:
     _: Loa Bluetooth
     hint: Phát từ điện thoại qua Bluetooth
+  stremio:
+    _: Stremio
+    hint: Addon cho phim lẻ và phim bộ
   title: Dịch vụ kết nối
   twitch:
     _: Twitch
@@ -2761,6 +2775,75 @@ stream:
   main: Chính
   media: Media
   voice: Giọng nói
+stremio:
+  genre:
+    all: 'Mọi thể loại'
+  remaining: 'Còn {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Xem tiếp'
+  account:
+    _: 'Tài khoản Stremio'
+    again: 'Lấy mã mới'
+    asking: 'Đang lấy mã đăng nhập…'
+    ended: 'Phiên đăng nhập đã hết, hãy đăng nhập lại'
+    enter: 'và nhập'
+    expired: 'Mã đã hết hạn'
+    failed: 'Không kết nối được Stremio để đăng nhập'
+    follows: 'Danh sách addon lấy theo tài khoản Stremio; thêm addon trong Stremio rồi bấm Đồng bộ addon'
+    go: 'Trên điện thoại hoặc máy tính, mở'
+    hint: 'Lấy danh sách addon từ tài khoản Stremio của bạn bằng một mã ngắn'
+    keep: 'Danh sách addon vẫn giữ nguyên'
+    signin: 'Đăng nhập Stremio'
+    signout: 'Đăng xuất Stremio'
+    sync: 'Đồng bộ addon'
+    synced: '{{.N}} addon, lúc {{.At}}'
+    syncfailed: 'Không đồng bộ được'
+    syncing: 'Đang đồng bộ…'
+    title: 'Đăng nhập Stremio'
+    waiting: 'Đang chờ xác nhận…'
+  addons: Addon
+  app: Stremio
+  broken: 'Không đọc được {{.N}} addon'
+  empty: Các addon chưa có gì để hiện ở đây
+  episode: 'Tập {{.N}}'
+  failed: '{{.N}} addon không trả lời'
+  finding: Đang hỏi các addon để tìm stream…
+  fromstart: 'Từ đầu'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Kênh
+    movie: Phim lẻ
+    series: Phim bộ
+    tv: TV
+  loading: Đang đọc các addon…
+  noaddons: Hãy thêm addon Stremio trong Cài đặt
+  noepisodes: Chưa có danh sách tập
+  norows: Các addon không có catalog nào; hãy thêm Cinemeta để có phim lẻ và phim bộ
+  nostreamaddon: Chưa có addon nào cho stream của mục này; hãy thêm addon stream trong Cài đặt
+  nostreams: Không tìm thấy stream nào
+  nothing: Không tìm thấy gì
+  unplayable: Không có stream nào phát được
+  play: Phát
+  resume: 'Phát tiếp từ {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Tìm phim lẻ và phim bộ
+  season: 'Mùa {{.N}}'
+  setting:
+    addons:
+      _: Addon
+      help: Địa chỉ manifest của các addon Stremio, mỗi dòng một địa chỉ, theo thứ tự muốn hỏi; Cinemeta cho catalog, addon stream cho nội dung để phát
+  specials: Tập đặc biệt
+  starting: đang mở…
+  status:
+    _: Trạng thái
+    loading: Đang đọc addon…
+    noaddons: Chưa có addon
+    ready: Sẵn sàng
+    unreachable: Không kết nối được addon
+  streams: Stream
+  unreachable: Không kết nối được các addon
+  watched: 'Đã xem đến {{.At}}'
 style:
   eink: E-ink
   glass: Kính
@@ -3202,6 +3285,9 @@ voice:
       iptv:
         _: Xem IPTV
         help: Cho phép câu lệnh Home Assistant Assist mở một kênh IPTV
+      stremio:
+        _: 'Mở phim Stremio'
+        help: 'Cho phép câu lệnh Home Assistant Assist như "mở phim Dune" mở một phim lẻ hay phim bộ trong app Stremio'
       personal:
         _: Yêu cầu cá nhân
         help: Cho phép câu lệnh Home Assistant Assist như "lịch của tôi có gì" hoặc "thêm sữa vào danh sách của tôi" thực hiện cho người được nhận diện giọng nói

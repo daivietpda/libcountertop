@@ -25,6 +25,7 @@ func TestConnectedServicesSplitsOffConnectivity(t *testing.T) {
 		"todo": "settings.features", "mealie": "settings.features", "jellyfin": "settings.features",
 		"twitch":      "settings.features",
 		"iptv":        "settings.features",
+		"stremio":     "settings.features",
 		"appsections": "appsections.title", "apps": "appsections.title",
 		"customdashboards": "customdashboards.title",
 	} {

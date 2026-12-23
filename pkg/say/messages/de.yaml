@@ -101,6 +101,17 @@ actions:
       watch: (schaue|zeige|spiele) {channel}
       watch_service: (schaue|zeige|spiele) {channel} auf iptv
     unknown: Ich habe {{.Channel}} bei IPTV nicht gefunden
+  stremio:
+    _: 'Stremio-Titel öffnen'
+    ending: 'auf stremio'
+    failed: 'Die Stremio-Addons sind nicht erreichbar'
+    noaddons: 'Füge zuerst Stremio-Addons auf diesem Gerät hinzu'
+    opening: 'Öffne {{.Title}}'
+    sentence:
+      open: '(öffne|zeige|suche) [den|die] (film|serie) {title}'
+      open_service: '(öffne|zeige|suche) {title} auf stremio'
+    unknown: 'Ich habe {{.Title}} bei Stremio nicht gefunden'
+    which: 'Nenne einen Titel'
   personal:
     _: Persönliche Anfragen
     reply:
@@ -1326,6 +1337,9 @@ features:
   speaker:
     _: Bluetooth-Lautsprecher
     hint: Von einem Telefon über Bluetooth abspielen
+  stremio:
+    _: Stremio
+    hint: Add-ons für Filme und Serien
   title: Verbundene Dienste
   twitch:
     _: Twitch
@@ -2759,6 +2773,75 @@ stream:
   main: Haupt
   media: Medien
   voice: Sprache
+stremio:
+  genre:
+    all: 'Alle Genres'
+  remaining: 'Noch {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Weiterschauen'
+  account:
+    _: 'Stremio-Konto'
+    again: 'Neuen Code holen'
+    asking: 'Anmeldecode wird geholt…'
+    ended: 'Die Anmeldung ist abgelaufen; melde dich neu an'
+    enter: 'und gib ein'
+    expired: 'Der Code ist abgelaufen'
+    failed: 'Stremio für die Anmeldung nicht erreichbar'
+    follows: 'Die Addon-Liste folgt deinem Stremio-Konto; füge Addons in Stremio hinzu und tippe auf Addons abgleichen'
+    go: 'Öffne auf einem Handy oder Computer'
+    hint: 'Die Addon-Liste mit einem kurzen Code aus deinem Stremio-Konto holen'
+    keep: 'Die Addon-Liste bleibt, wie sie ist'
+    signin: 'Bei Stremio anmelden'
+    signout: 'Von Stremio abmelden'
+    sync: 'Addons abgleichen'
+    synced: '{{.N}} Addons, um {{.At}}'
+    syncfailed: 'Abgleich fehlgeschlagen'
+    syncing: 'Wird abgeglichen…'
+    title: 'Bei Stremio anmelden'
+    waiting: 'Warte auf Bestätigung…'
+  addons: Add-ons
+  app: Stremio
+  broken: '{{.N}} Add-ons konnten nicht gelesen werden'
+  empty: Deine Add-ons haben hier nichts zu zeigen
+  episode: 'Folge {{.N}}'
+  failed: '{{.N}} Add-ons haben nicht geantwortet'
+  finding: Frage deine Add-ons nach Streams…
+  fromstart: 'Von vorn'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Kanäle
+    movie: Filme
+    series: Serien
+    tv: TV
+  loading: Lese deine Add-ons…
+  noaddons: Füge in den Einstellungen ein Stremio-Add-on hinzu
+  noepisodes: Keine Folgen aufgeführt
+  norows: Deine Add-ons haben keine Kataloge; füge Cinemeta für Filme und Serien hinzu
+  nostreamaddon: Keines deiner Add-ons liefert dafür Streams; füge in den Einstellungen ein Stream-Add-on hinzu
+  nostreams: Keine Streams gefunden
+  nothing: Nichts gefunden
+  unplayable: Keine abspielbaren Streams
+  play: Abspielen
+  resume: 'Weiter ab {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Filme und Serien suchen
+  season: 'Staffel {{.N}}'
+  setting:
+    addons:
+      _: Add-ons
+      help: Manifest-Adressen deiner Stremio-Add-ons, eine pro Zeile, in der Reihenfolge, in der sie gefragt werden; Cinemeta liefert Kataloge, ein Stream-Add-on etwas zum Abspielen
+  specials: Specials
+  starting: startet…
+  status:
+    _: Status
+    loading: Lese Add-ons…
+    noaddons: Keine Add-ons eingerichtet
+    ready: Bereit
+    unreachable: Add-ons nicht erreichbar
+  streams: Streams
+  unreachable: Deine Add-ons sind nicht erreichbar
+  watched: 'Gesehen bis {{.At}}'
 style:
   eink: E-Ink
   glass: Glas
@@ -3199,6 +3282,9 @@ voice:
       iptv:
         _: IPTV schauen
         help: Lässt Sätze von Home Assistant Assist einen IPTV-Sender einschalten
+      stremio:
+        _: 'Stremio-Titel öffnen'
+        help: 'Erlaubt Home Assistant Assist Sätze wie "öffne den Film Dune", um einen Film oder eine Serie in der Stremio-App zu öffnen'
       personal:
         _: Persönliche Anfragen
         help: Lässt Sätze von Home Assistant Assist wie „was steht in meinem Kalender“ oder „setze Milch auf meine Liste“ für die Person handeln, deren Stimme erkannt wurde

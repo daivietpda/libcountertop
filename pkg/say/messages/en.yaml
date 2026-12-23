@@ -101,6 +101,17 @@ actions:
       watch: (watch|put on) {channel}
       watch_service: (watch|put on) {channel} on iptv
     unknown: I couldn't find {{.Channel}} on IPTV
+  stremio:
+    _: 'Open a Stremio title'
+    ending: 'on stremio'
+    failed: 'Couldn''t reach the Stremio addons'
+    noaddons: 'Add Stremio addons on this device first'
+    opening: 'Opening {{.Title}}'
+    sentence:
+      open: '(open|watch|find) [the] (movie|film|show|series) {title}'
+      open_service: '(open|watch|find) {title} on stremio'
+    unknown: 'I couldn''t find {{.Title}} on Stremio'
+    which: 'Say a title'
   personal:
     _: Personal requests
     reply:
@@ -1332,6 +1343,9 @@ features:
   speaker:
     _: Bluetooth speaker
     hint: Play from a phone over Bluetooth
+  stremio:
+    _: Stremio
+    hint: Addons for movies and series
   title: Connected services
   twitch:
     _: Twitch
@@ -2774,6 +2788,75 @@ stream:
   main: Main
   media: Media
   voice: Voice
+stremio:
+  genre:
+    all: 'All genres'
+  remaining: '{{.Left}} left'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Continue watching'
+  account:
+    _: 'Stremio account'
+    again: 'Get a new code'
+    asking: 'Getting a sign-in code…'
+    ended: 'The sign-in ended; sign in again'
+    enter: 'and enter'
+    expired: 'The code expired'
+    failed: 'Couldn''t reach Stremio to sign in'
+    follows: 'The addon list follows your Stremio account; add addons in Stremio, then tap Sync addons'
+    go: 'On a phone or computer, open'
+    hint: 'Take the addon list from your Stremio account with a short code'
+    keep: 'The addon list stays as it is'
+    signin: 'Sign in to Stremio'
+    signout: 'Sign out of Stremio'
+    sync: 'Sync addons'
+    synced: '{{.N}} addons, at {{.At}}'
+    syncfailed: 'Couldn''t sync'
+    syncing: 'Syncing…'
+    title: 'Sign in to Stremio'
+    waiting: 'Waiting for confirmation…'
+  addons: Addons
+  app: Stremio
+  broken: '{{.N}} addons could not be read'
+  empty: Your addons have nothing to show here
+  episode: 'Episode {{.N}}'
+  failed: '{{.N}} addons did not answer'
+  finding: Asking your addons for streams…
+  fromstart: 'From the start'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Channels
+    movie: Movies
+    series: Series
+    tv: TV
+  loading: Reading your addons…
+  noaddons: Add a Stremio addon in Settings
+  noepisodes: No episodes listed
+  norows: Your addons have no catalogs; add Cinemeta for movies and series
+  nostreamaddon: None of your addons gives streams for this; add a stream addon in Settings
+  nostreams: No streams found
+  nothing: Nothing found
+  unplayable: No playable streams
+  play: Play
+  resume: 'Resume from {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Search movies and series
+  season: 'Season {{.N}}'
+  setting:
+    addons:
+      _: Addons
+      help: Manifest addresses of your Stremio addons, one per line, in the order to ask them; Cinemeta gives catalogs, a stream addon gives something to play
+  specials: Specials
+  starting: starting…
+  status:
+    _: Status
+    loading: Reading addons…
+    noaddons: No addons set
+    ready: Ready
+    unreachable: Can't reach the addons
+  streams: Streams
+  unreachable: Can't reach your addons
+  watched: 'Watched to {{.At}}'
 style:
   eink: E-ink
   glass: Glass
@@ -3217,6 +3300,9 @@ voice:
       iptv:
         _: Watch IPTV
         help: Lets Home Assistant Assist sentences put on an IPTV channel
+      stremio:
+        _: 'Open a Stremio title'
+        help: 'Lets Home Assistant Assist sentences like "open the movie Dune" open a film or series in the Stremio app'
       personal:
         _: Personal requests
         help: Lets Home Assistant Assist sentences like "what's on my calendar" or "add milk to my list" act for the person whose voice matched

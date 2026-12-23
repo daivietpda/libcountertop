@@ -101,6 +101,17 @@ actions:
       watch: (guarda|sintonizza) {channel}
       watch_service: (guarda|sintonizza) {channel} su iptv
     unknown: Non ho trovato {{.Channel}} su IPTV
+  stremio:
+    _: 'Apri un titolo Stremio'
+    ending: 'su stremio'
+    failed: 'Impossibile raggiungere gli addon Stremio'
+    noaddons: 'Aggiungi prima gli addon Stremio su questo dispositivo'
+    opening: 'Apro {{.Title}}'
+    sentence:
+      open: '(apri|guarda|cerca) [il|la] (film|serie) {title}'
+      open_service: '(apri|guarda|cerca) {title} su stremio'
+    unknown: 'Non ho trovato {{.Title}} su Stremio'
+    which: 'Di'' un titolo'
   personal:
     _: Richieste personali
     reply:
@@ -1326,6 +1337,9 @@ features:
   speaker:
     _: Altoparlante Bluetooth
     hint: Riproduci da un telefono via Bluetooth
+  stremio:
+    _: Stremio
+    hint: Add-on per film e serie
   title: Servizi connessi
   twitch:
     _: Twitch
@@ -2761,6 +2775,75 @@ stream:
   main: Principale
   media: Media
   voice: Voce
+stremio:
+  genre:
+    all: 'Tutti i generi'
+  remaining: 'Mancano {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Continua a guardare'
+  account:
+    _: 'Account Stremio'
+    again: 'Nuovo codice'
+    asking: 'Richiesta del codice di accesso…'
+    ended: 'L''accesso è scaduto; accedi di nuovo'
+    enter: 'e inserisci'
+    expired: 'Il codice è scaduto'
+    failed: 'Impossibile raggiungere Stremio per accedere'
+    follows: 'L''elenco degli addon segue il tuo account Stremio; aggiungi gli addon in Stremio e poi tocca Sincronizza addon'
+    go: 'Su un telefono o computer, apri'
+    hint: 'Prendi l''elenco degli addon dal tuo account Stremio con un codice breve'
+    keep: 'L''elenco degli addon resta com''è'
+    signin: 'Accedi a Stremio'
+    signout: 'Esci da Stremio'
+    sync: 'Sincronizza addon'
+    synced: '{{.N}} addon, alle {{.At}}'
+    syncfailed: 'Sincronizzazione non riuscita'
+    syncing: 'Sincronizzazione…'
+    title: 'Accedi a Stremio'
+    waiting: 'In attesa di conferma…'
+  addons: Add-on
+  app: Stremio
+  broken: 'Impossibile leggere {{.N}} add-on'
+  empty: I tuoi add-on non hanno nulla da mostrare qui
+  episode: 'Episodio {{.N}}'
+  failed: '{{.N}} add-on non hanno risposto'
+  finding: Chiedo gli stream ai tuoi add-on…
+  fromstart: 'Dall''inizio'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Canali
+    movie: Film
+    series: Serie
+    tv: TV
+  loading: Lettura dei tuoi add-on…
+  noaddons: Aggiungi un add-on Stremio nelle Impostazioni
+  noepisodes: Nessun episodio elencato
+  norows: I tuoi add-on non hanno cataloghi; aggiungi Cinemeta per film e serie
+  nostreamaddon: Nessuno dei tuoi add-on fornisce stream per questo; aggiungi un add-on di stream nelle Impostazioni
+  nostreams: Nessuno stream trovato
+  nothing: Nessun risultato
+  unplayable: Nessuno stream riproducibile
+  play: Riproduci
+  resume: 'Riprendi da {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Cerca film e serie
+  season: 'Stagione {{.N}}'
+  setting:
+    addons:
+      _: Add-on
+      help: Indirizzi manifest dei tuoi add-on Stremio, uno per riga, nell'ordine in cui interrogarli; Cinemeta fornisce i cataloghi, un add-on di stream qualcosa da riprodurre
+  specials: Speciali
+  starting: avvio…
+  status:
+    _: Stato
+    loading: Lettura add-on…
+    noaddons: Nessun add-on impostato
+    ready: Pronto
+    unreachable: Add-on non raggiungibili
+  streams: Stream
+  unreachable: Impossibile raggiungere i tuoi add-on
+  watched: 'Visto fino a {{.At}}'
 style:
   eink: E-ink
   glass: Vetro
@@ -3203,6 +3286,9 @@ voice:
       iptv:
         _: Guarda IPTV
         help: Consente alle frasi di Home Assistant Assist di sintonizzare un canale IPTV
+      stremio:
+        _: 'Apri un titolo Stremio'
+        help: 'Permette a frasi di Home Assistant Assist come "apri il film Dune" di aprire un film o una serie nell''app Stremio'
       personal:
         _: Richieste personali
         help: Consente alle frasi di Home Assistant Assist come "cosa c'è nel mio calendario" o "aggiungi latte alla mia lista" di agire per la persona riconosciuta dalla voce

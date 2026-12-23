@@ -101,6 +101,17 @@ actions:
       watch: (kijk naar|kijk) {channel}
       watch_service: (kijk naar|kijk) {channel} op iptv
     unknown: Ik kon {{.Channel}} niet vinden op IPTV
+  stremio:
+    _: 'Stremio-titel openen'
+    ending: 'op stremio'
+    failed: 'Kan de Stremio-addons niet bereiken'
+    noaddons: 'Voeg eerst Stremio-addons toe op dit apparaat'
+    opening: '{{.Title}} wordt geopend'
+    sentence:
+      open: '(open|zoek) [de] (film|serie) {title}'
+      open_service: '(open|zoek) {title} op stremio'
+    unknown: 'Ik kon {{.Title}} niet vinden op Stremio'
+    which: 'Noem een titel'
   personal:
     _: Persoonlijke verzoeken
     reply:
@@ -1326,6 +1337,9 @@ features:
   speaker:
     _: Bluetooth-luidspreker
     hint: Afspelen vanaf een telefoon via Bluetooth
+  stremio:
+    _: Stremio
+    hint: Add-ons voor films en series
   title: Verbonden diensten
   twitch:
     _: Twitch
@@ -2759,6 +2773,75 @@ stream:
   main: Hoofd
   media: Media
   voice: Spraak
+stremio:
+  genre:
+    all: 'Alle genres'
+  remaining: 'Nog {{.Left}}'
+  short: 'S{{.S}} E{{.E}}'
+  watching: 'Verder kijken'
+  account:
+    _: 'Stremio-account'
+    again: 'Nieuwe code'
+    asking: 'Inlogcode ophalen…'
+    ended: 'De aanmelding is verlopen; log opnieuw in'
+    enter: 'en voer in'
+    expired: 'De code is verlopen'
+    failed: 'Stremio niet bereikbaar om in te loggen'
+    follows: 'De addonlijst volgt je Stremio-account; voeg addons toe in Stremio en tik op Addons synchroniseren'
+    go: 'Open op een telefoon of computer'
+    hint: 'Haal de addonlijst uit je Stremio-account met een korte code'
+    keep: 'De addonlijst blijft zoals hij is'
+    signin: 'Inloggen bij Stremio'
+    signout: 'Uitloggen bij Stremio'
+    sync: 'Addons synchroniseren'
+    synced: '{{.N}} addons, om {{.At}}'
+    syncfailed: 'Synchroniseren mislukt'
+    syncing: 'Synchroniseren…'
+    title: 'Inloggen bij Stremio'
+    waiting: 'Wachten op bevestiging…'
+  addons: Add-ons
+  app: Stremio
+  broken: '{{.N}} add-ons konden niet gelezen worden'
+  empty: Je add-ons hebben hier niets te tonen
+  episode: 'Aflevering {{.N}}'
+  failed: '{{.N}} add-ons gaven geen antwoord'
+  finding: Je add-ons vragen naar streams…
+  fromstart: 'Vanaf het begin'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Kanalen
+    movie: Films
+    series: Series
+    tv: TV
+  loading: Je add-ons lezen…
+  noaddons: Voeg een Stremio-add-on toe in Instellingen
+  noepisodes: Geen afleveringen vermeld
+  norows: Je add-ons hebben geen catalogi; voeg Cinemeta toe voor films en series
+  nostreamaddon: Geen van je add-ons geeft hiervoor streams; voeg een stream-add-on toe in Instellingen
+  nostreams: Geen streams gevonden
+  nothing: Niets gevonden
+  unplayable: Geen afspeelbare streams
+  play: Afspelen
+  resume: 'Verder vanaf {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Films en series zoeken
+  season: 'Seizoen {{.N}}'
+  setting:
+    addons:
+      _: Add-ons
+      help: Manifest-adressen van je Stremio-add-ons, één per regel, in de volgorde waarin ze gevraagd worden; Cinemeta geeft catalogi, een stream-add-on iets om af te spelen
+  specials: Specials
+  starting: starten…
+  status:
+    _: Status
+    loading: Add-ons lezen…
+    noaddons: Geen add-ons ingesteld
+    ready: Klaar
+    unreachable: Add-ons niet bereikbaar
+  streams: Streams
+  unreachable: Je add-ons zijn niet bereikbaar
+  watched: 'Gekeken tot {{.At}}'
 style:
   eink: E-ink
   glass: Glas
@@ -3199,6 +3282,9 @@ voice:
       iptv:
         _: IPTV kijken
         help: Laat zinnen in Home Assistant Assist een IPTV-zender aanzetten
+      stremio:
+        _: 'Stremio-titel openen'
+        help: 'Laat Home Assistant Assist-zinnen zoals "open de film Dune" een film of serie openen in de Stremio-app'
       personal:
         _: Persoonlijke verzoeken
         help: Laat zinnen in Home Assistant Assist zoals "wat staat er in mijn agenda" of "zet melk op mijn lijst" handelen voor de persoon wiens stem herkend is
