@@ -5,7 +5,10 @@ import (
 	"testing"
 )
 
-var m10 = Limits{Tallest: 1080, TenBit: true}
+var (
+	m10     = Limits{Tallest: 1080, TenBit: true}
+	english = []string{"en", "en"}
+)
 
 func TestReadJudgesWhatTheM10Plays(t *testing.T) {
 	cases := []struct {
@@ -38,11 +41,13 @@ func TestReadJudgesWhatTheM10Plays(t *testing.T) {
 			"torrent",
 			Stream{Title: "Movie 1080p x264", InfoHash: "abc"},
 			m10,
-			NoLink,
+			Torrent,
 			CodecAVC,
 			1080,
 		},
-		{"youtube", Stream{YouTube: "dQw4w9WgXcQ"}, m10, NoLink, "", 0},
+		{"youtube", Stream{YouTube: "dQw4w9WgXcQ"}, m10, YouTube, "", 0},
+		{"another service", Stream{Name: "Hulu", ExternalURL: "https://hulu.example/1"},
+			m10, Elsewhere, "", 0},
 		{"iso", Stream{Title: "Movie 1080p", URL: "https://cdn.example/Movie.iso"},
 			m10, NoPlayable, "", 1080},
 		{"hdrip is not hdr", Stream{Title: "Movie.720p.HDRip.XviD",
@@ -50,10 +55,33 @@ func TestReadJudgesWhatTheM10Plays(t *testing.T) {
 		{"no clue", Stream{Name: "Direct", URL: "https://cdn.example/play"}, m10, Kept, "", 0},
 	}
 	for _, c := range cases {
-		got := Read(c.s, c.limit)
+		got := Read(c.s, c.limit, english)
 		if got.Why != c.why || got.Codec != c.codec || got.Height != c.h {
 			t.Errorf("%s: why %q codec %q height %d; want %q %q %d",
 				c.name, got.Why, got.Codec, got.Height, c.why, c.codec, c.h)
+		}
+	}
+}
+
+func TestOnlyVideosInOtherFormatsAreUnplayable(t *testing.T) {
+	link := Stream{Name: "Hulu", ExternalURL: "https://hulu.example/1"}
+	torrent := Stream{Title: "Movie 2160p", InfoHash: "abc"}
+	tall := Stream{Title: "Movie 2160p", URL: "https://a.example/4k.mkv"}
+	good := Stream{Title: "Movie 1080p x264", URL: "https://a.example/hd.mkv"}
+	for _, c := range []struct {
+		name    string
+		streams []Stream
+		want    bool
+	}{
+		{"nothing", nil, false},
+		{"links and torrents", []Stream{link, torrent}, false},
+		{"a 4K video", []Stream{link, tall}, true},
+		{"a playable video too", []Stream{tall, good}, false},
+	} {
+		var p Picked
+		p.Kept, p.Left = Pick([]Found{{Streams: c.streams}}, m10, english)
+		if got := p.Unplayable(); got != c.want {
+			t.Errorf("%s: unplayable %v, want %v", c.name, got, c.want)
 		}
 	}
 }
@@ -70,7 +98,7 @@ func TestPickPutsTheSurestStreamFirst(t *testing.T) {
 			{Title: "Movie 1080p WEB-DL x264 AAC 3.2 GB", URL: "https://b.example/web.mp4"},
 		}},
 	}
-	kept, left := Pick(found, m10)
+	kept, left := Pick(found, m10, english)
 	if len(left) != 1 || left[0].Why != TooTall {
 		t.Fatalf("left %+v, want the 4K stream only", left)
 	}
@@ -100,7 +128,7 @@ func TestPickPutsThreeDLast(t *testing.T) {
 		{Title: "Dune 2021 720p WEB x264", URL: "https://a.example/720.mp4"},
 		{Title: "Dune 2021 1080p BluRay x264 AAC 2.4 GB", URL: "https://a.example/flat.mp4"},
 	}}}
-	kept, _ := Pick(found, m10)
+	kept, _ := Pick(found, m10, english)
 	if len(kept) != 4 {
 		t.Fatalf("kept %d, want 4", len(kept))
 	}
@@ -113,12 +141,16 @@ func TestPickPutsThreeDLast(t *testing.T) {
 			t.Errorf("%s should read as 3D", k.Stream.URL)
 		}
 	}
-	if Read(Stream{Title: "Dune 2021 1080p x264", URL: "https://a.example/x.mp4"}, m10).ThreeD {
+	if Read(
+		Stream{Title: "Dune 2021 1080p x264", URL: "https://a.example/x.mp4"},
+		m10,
+		english,
+	).ThreeD {
 		t.Error("a flat stream read as 3D")
 	}
 }
 
-func TestPickPrefersCachedEnglishOrVietnamese(t *testing.T) {
+func TestPickPrefersCachedStreamsInThePanelsLanguage(t *testing.T) {
 	found := []Found{{Addon: Addon{Manifest: Manifest{Name: "Torrentio TB"}}, Streams: []Stream{
 		{
 			Name:  "[TB+] Torrentio\n1080p",
@@ -151,23 +183,23 @@ func TestPickPrefersCachedEnglishOrVietnamese(t *testing.T) {
 			URL:   "https://a.example/multi",
 		},
 	}}}
-	kept, _ := Pick(found, m10)
-	var order []string
-	for _, k := range kept {
-		order = append(order, k.Stream.URL[len("https://a.example/"):])
-	}
-	want := []string{"vi", "multi", "uncached", "720", "fr", "ru"}
-	if strings.Join(order, " ") != strings.Join(want, " ") {
+	for panel, want := range map[string]string{
+		"en":    "multi uncached 720 fr vi ru",
+		"vi":    "vi multi uncached 720 fr ru",
+		"fr":    "fr multi uncached 720 vi ru",
+		"zh-TW": "multi uncached 720 fr vi ru",
+	} {
+		kept, _ := Pick(found, m10, []string{panel, "en"})
+		var order []string
 		for _, k := range kept {
-			t.Logf(
-				"%d %s foreign=%v viet=%v uncached=%v",
-				k.Score,
-				k.Stream.URL,
-				k.Foreign,
-				k.Vietnamese,
-				k.Uncached,
-			)
+			order = append(order, k.Stream.URL[len("https://a.example/"):])
 		}
-		t.Fatalf("order %v, want %v", order, want)
+		if got := strings.Join(order, " "); got != want {
+			for _, k := range kept {
+				t.Logf("%d %s preferred=%v foreign=%v uncached=%v",
+					k.Score, k.Stream.URL, k.Preferred, k.Foreign, k.Uncached)
+			}
+			t.Errorf("%s panel: order %s, want %s", panel, got, want)
+		}
 	}
 }

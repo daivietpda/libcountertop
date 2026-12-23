@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
+	"github.com/ygelfand/libcountertop/pkg/fetch"
 	"github.com/ygelfand/libcountertop/pkg/hook"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	setting "github.com/ygelfand/libcountertop/pkg/settings"
@@ -28,7 +30,6 @@ const (
 	pictureMost = 4 << 20
 )
 
-// Status is where the addons stand.
 type Status int
 
 const (
@@ -39,38 +40,28 @@ const (
 )
 
 type Options struct {
-	Settings storage.Section[schema.Stremio]
-	Device   uint32
-	HTTP     *http.Client
-	Player   PlayerOptions
-	// Fallback is read first, for catalogs and metadata, when none of the addons gives movie or
-	// series catalogs, so a list of only stream addons still has films to browse. Empty reads none.
-	Fallback string
-	// Subtitles is a subtitles addon asked when none of the addons serves subtitles. Empty asks
-	// none.
-	Subtitles string
-	// LinkAPI and AccountAPI are Stremio's sign-in and account services; empty uses Stremio's
-	// own.
+	Settings            storage.Section[schema.Stremio]
+	Device              uint32
+	HTTP                *http.Client
+	Agent               string
+	Player              PlayerOptions
+	Fallback            string
+	Subtitles           string
 	LinkAPI, AccountAPI string
-	// Limits is what the display can play; streams past it are left out.
-	Limits func() Limits
-	Redraw func()
+	Limits              func() Limits
+	Redraw              func()
 }
 
-// Row is one catalog of one addon, shown as a row of posters.
 type Row struct {
 	Addon   Addon
 	Catalog Catalog
-	// Genre narrows the row to one of the catalog's genres; empty shows them all.
-	Genre string
+	Genre   string
 }
 
-// Key names the row among all addons' catalogs.
 func (r Row) Key() string {
 	return r.Addon.Base + "|" + r.Catalog.Type + "|" + r.Catalog.ID + "|" + r.Genre
 }
 
-// Genres are the genres the row's catalog can be narrowed to.
 func (r Row) Genres() []string {
 	for _, e := range r.Catalog.Extra {
 		if e.Name == "genre" {
@@ -80,13 +71,11 @@ func (r Row) Genres() []string {
 	return nil
 }
 
-// Hit is what one catalog found for a search.
 type Hit struct {
 	Row   Row
 	Items []Preview
 }
 
-// Picked is what the addons offered for a video, sorted for the display.
 type Picked struct {
 	Kept   []Choice
 	Left   []Choice
@@ -100,12 +89,10 @@ type shelf[T any] struct {
 	at     time.Time
 	busy   bool
 	loaded bool
-	// end is a catalog that gave no more items when asked for its next page.
-	end bool
+	end    bool
 }
 
 type Service struct {
-	// Asked is told when a spoken request asks to open a film or series.
 	Asked hook.Hook[Show]
 
 	o      Options
@@ -113,22 +100,21 @@ type Service struct {
 	player *Player
 	knobs  *setting.Controls[schema.Stremio]
 
-	mu         sync.Mutex
-	status     Status
-	problem    error
-	generation int
-	wanted     []string
-	addons     []Addon
-	broken     []string
-	at         time.Time
-	rows       map[string]*shelf[Preview]
-	searches   map[string]*shelf[Hit]
-	metas      map[string]*shelf[Meta]
-	streams    map[string]*shelf[Picked]
-	subsAddon  *Addon
-	sign       signing
-	synced     syncing
-	// badPictures are the hosts a picture couldn't be fetched from, logged once each.
+	mu          sync.Mutex
+	status      Status
+	problem     error
+	generation  int
+	wanted      []string
+	addons      []Addon
+	broken      []string
+	at          time.Time
+	rows        map[string]*shelf[Preview]
+	searches    map[string]*shelf[Hit]
+	metas       map[string]*shelf[Meta]
+	streams     map[string]*shelf[Picked]
+	subsAddon   *Addon
+	sign        signing
+	synced      syncing
 	badPictures map[string]bool
 }
 
@@ -136,14 +122,17 @@ func New(o Options) *Service {
 	if o.HTTP == nil {
 		o.HTTP = http.DefaultClient
 	}
+	o.Player.Agent = o.Agent
 	s := &Service{
-		o:      o,
-		client: Client{HTTP: o.HTTP, LinkURL: o.LinkAPI, AccountURL: o.AccountAPI},
+		o: o,
+		client: Client{
+			HTTP: o.HTTP, Agent: o.Agent, LinkURL: o.LinkAPI, AccountURL: o.AccountAPI,
+		},
 		player: NewPlayer(o.Player),
 	}
 	s.player.onEnd = s.playNext
 	s.player.onKeep = s.keep
-	s.restoreWatching()
+	s.player.place = s.place
 	s.knobs = &setting.Controls[schema.Stremio]{
 		Table:  NewTable(),
 		Device: o.Device,
@@ -192,7 +181,6 @@ func (s *Service) forget() {
 	s.redraw()
 }
 
-// Status is where the addons stand.
 func (s *Service) Status() Status {
 	if len(s.o.Settings.Read().Addons) == 0 {
 		s.mu.Lock()
@@ -207,29 +195,41 @@ func (s *Service) Status() Status {
 	return s.status
 }
 
-// Problem is why the addons couldn't be read, when none could.
 func (s *Service) Problem() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.problem
 }
 
-// Addons are the addons whose manifests were read, in the settings' order.
 func (s *Service) Addons() []Addon {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.addons)
 }
 
-// Broken names, by host, the addons whose manifests couldn't be read.
 func (s *Service) Broken() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.broken)
 }
 
-// Open reads the addons' manifests unless they were read lately.
+func (s *Service) RetryFailed() {
+	s.dropFailed()
+	s.redraw()
+}
+
+func (s *Service) dropFailed() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	maps.DeleteFunc(s.rows, failed[Preview])
+	maps.DeleteFunc(s.searches, failed[Hit])
+	maps.DeleteFunc(s.metas, failed[Meta])
+}
+
+func failed[T any](_ string, sh *shelf[T]) bool { return sh.err != nil && !sh.busy }
+
 func (s *Service) Open() {
+	s.dropFailed()
 	if s.due() {
 		s.Sync()
 	}
@@ -250,7 +250,6 @@ func (s *Service) Open() {
 	safe.Go("stremio manifests", func() { s.read(wanted, generation) })
 }
 
-// Retry reads the manifests again.
 func (s *Service) Retry() {
 	s.mu.Lock()
 	if s.status == Loading {
@@ -310,8 +309,6 @@ func (s *Service) read(wanted []string, generation int) {
 	slog.Info("stremio addons read", "addons", len(addons), "broken", len(broken))
 }
 
-// browsable reports whether any addon that was read gives movie or series catalogs. A debrid
-// addon's own catalogs, such as the files in a TorBox cloud, don't count.
 func browsable(got []Addon, errs []error) bool {
 	for i, a := range got {
 		if errs[i] != nil {
@@ -326,7 +323,6 @@ func browsable(got []Addon, errs []error) bool {
 	return false
 }
 
-// Rows are every addon's plain catalogs, in the addons' order.
 func (s *Service) Rows() []Row {
 	var out []Row
 	for _, a := range s.Addons() {
@@ -337,7 +333,6 @@ func (s *Service) Rows() []Row {
 	return out
 }
 
-// Row is a catalog's first page.
 func (s *Service) Row(r Row) ([]Preview, bool, error) {
 	return load(
 		s,
@@ -349,7 +344,6 @@ func (s *Service) Row(r Row) ([]Preview, bool, error) {
 	)
 }
 
-// Search asks every catalog that searches, and keeps those that found something.
 func (s *Service) Search(query string) ([]Hit, bool, error) {
 	return load(
 		s,
@@ -359,8 +353,6 @@ func (s *Service) Search(query string) ([]Hit, bool, error) {
 	)
 }
 
-// searchAll asks every catalog that searches at once, and keeps those that found something, in
-// the addons' order.
 func (s *Service) searchAll(ctx context.Context, query string) ([]Hit, error) {
 	var asked []Row
 	for _, a := range s.Addons() {
@@ -390,8 +382,6 @@ func (s *Service) searchAll(ctx context.Context, query string) ([]Hit, error) {
 	return out, nil
 }
 
-// Meta is an item's metadata from the first addon that serves it; an item no addon describes
-// keeps what its catalog said.
 func (s *Service) Meta(p Preview) (Meta, bool, error) {
 	got, loaded, err := load(
 		s,
@@ -420,8 +410,6 @@ func (s *Service) Meta(p Preview) (Meta, bool, error) {
 	return got[0], loaded, err
 }
 
-// Streams asks every addon for a video's streams and sorts them for the display. id is the
-// video's id: the item's own for a film, the episode's for a series.
 func (s *Service) Streams(kind, id string) (Picked, bool) {
 	got, loaded, _ := load(
 		s,
@@ -440,7 +428,7 @@ func (s *Service) Streams(kind, id string) (Picked, bool) {
 					slog.Warn("stremio streams", "addon", f.Addon.Name(), "err", f.Err)
 				}
 			}
-			p.Kept, p.Left = Pick(found, l)
+			p.Kept, p.Left = Pick(found, l, wanted())
 			logPicked(kind, id, p)
 			return []Picked{p}, nil
 		},
@@ -451,19 +439,16 @@ func (s *Service) Streams(kind, id string) (Picked, bool) {
 	return got[0], loaded
 }
 
-// Forget drops a video's streams so the next look asks the addons again; debrid links expire.
 func (s *Service) Forget(kind, id string) {
 	s.mu.Lock()
 	delete(s.streams, kind+"|"+id)
 	s.mu.Unlock()
 }
 
-// Play plays a chosen stream of an item's video; v is nil for a film.
 func (s *Service) Play(c Choice, m Meta, v *Video) error {
 	return s.start(c, m, v, s.backups(m, v, c))
 }
 
-// start plays c with backups to fall back on, and looks for its subtitles.
 func (s *Service) start(c Choice, m Meta, v *Video, backups []Choice) error {
 	if err := s.player.play(c, m, v, backups); err != nil {
 		return err
@@ -472,8 +457,6 @@ func (s *Service) start(c Choice, m Meta, v *Video, backups []Choice) error {
 	return nil
 }
 
-// subtitles asks the addons that serve subtitles, or the subtitles addon when none does, for the
-// video just started, and offers what they have beside the stream's own.
 func (s *Service) subtitles(c Choice, m Meta, v *Video) {
 	key := Key(m, v)
 	kind := m.Type
@@ -521,7 +504,6 @@ func (s *Service) subtitles(c Choice, m Meta, v *Video) {
 	s.player.offer(key, Tracks(all))
 }
 
-// subtitleAddon reads the subtitles addon's manifest once.
 func (s *Service) subtitleAddon(ctx context.Context) (Addon, error) {
 	s.mu.Lock()
 	a := s.subsAddon
@@ -539,19 +521,18 @@ func (s *Service) subtitleAddon(ctx context.Context) (Addon, error) {
 	return got, nil
 }
 
-// Fetch reads a poster or background.
 func (s *Service) Fetch(ctx context.Context, picture string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, picture, nil)
 	if err != nil {
 		return nil, err
 	}
-	// Poster hosts that sit behind a web firewall turn away the Go library's own name, as some
-	// addons do.
-	req.Header.Set("User-Agent", Agent)
+	if s.o.Agent != "" {
+		req.Header.Set("User-Agent", s.o.Agent)
+	}
 	req.Header.Set("Accept", "image/*")
 	res, err := s.o.HTTP.Do(req)
 	if err != nil {
-		err = scrub(err)
+		err = fetch.Bare(err)
 		if ctx.Err() == nil {
 			s.pictureFailed(req.URL.Host, err)
 		}
@@ -570,15 +551,13 @@ func (s *Service) Fetch(ctx context.Context, picture string) ([]byte, error) {
 	switch kind := http.DetectContentType(b); kind {
 	case "image/jpeg", "image/png", "image/webp", "image/gif":
 	default:
-		s.pictureFailed(
-			req.URL.Host,
-			fmt.Errorf("stremio: picture: %s, not a picture the display reads", kind),
-		)
+		err := fmt.Errorf("stremio: picture: %s, not a picture the display reads", kind)
+		s.pictureFailed(req.URL.Host, err)
+		return nil, err
 	}
 	return b, nil
 }
 
-// pictureFailed logs, once for each host, a picture that couldn't be fetched, by host only.
 func (s *Service) pictureFailed(host string, err error) {
 	s.mu.Lock()
 	if s.badPictures == nil {
@@ -639,16 +618,14 @@ func (s *Service) redraw() {
 
 const loggedChoices = 8
 
-// logPicked says what the filter kept and why it left the rest, by release name only: a
-// stream's address can carry a debrid key, so it stays out.
 func logPicked(kind, id string, p Picked) {
-	why := map[Why]int{}
+	why := map[string]int{}
 	for _, c := range p.Left {
-		why[c.Why]++
+		why[c.Addon+":"+string(c.Why)]++
 	}
 	var left []string
 	for w, n := range why {
-		left = append(left, string(w)+"="+itoa(n))
+		left = append(left, w+"="+itoa(n))
 	}
 	slices.Sort(left)
 	heights := map[int]int{}
@@ -668,10 +645,9 @@ func logPicked(kind, id string, p Picked) {
 		)
 	}
 	slog.Info("stremio streams picked", "kind", kind, "id", id, "kept", len(p.Kept),
-		"heights", strings.Join(kept, " "), "left", strings.Join(left, " "), "top", top)
+		"heights", strings.Join(kept, " "), "left", left, "top", top)
 }
 
-// release is the first line of a stream's title or description, cut short.
 func release(s Stream) string {
 	t := s.Title
 	if t == "" {

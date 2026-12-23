@@ -1,6 +1,7 @@
 package stremioapp
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
 	"time"
@@ -49,7 +50,6 @@ const (
 	foundScroll = "stremio-results"
 )
 
-// rowStep is about how tall a row of posters is with the gap under it.
 func rowStep() float32 {
 	side := style.Reach() * cardUnits
 	return side*tall + style.Reach()*1.8 + gogui.CurrentTheme().SpacingLarge
@@ -66,9 +66,11 @@ func (a *App) rows(w *gogui.Window) gogui.View {
 	if row := a.goOnRow(w, near.has(0)); row != nil {
 		views = append(views, row)
 	}
+	var problem error
 	for i, r := range rows {
 		r.Genre = a.genre(r)
 		items, loaded, err := a.o.Stremio.Row(r)
+		problem = cmp.Or(problem, err)
 		if loaded && (err != nil || len(items) == 0) && r.Genre == "" {
 			continue
 		}
@@ -79,17 +81,22 @@ func (a *App) rows(w *gogui.Window) gogui.View {
 			genres: a.genreChips(id, r),
 		}))
 	}
-	if len(views) == 0 {
+	switch {
+	case problem != nil:
+		views = append(views, a.failed())
+	case len(views) == 0:
 		return note(say.T("stremio.empty"))
 	}
-	return a.scroll(homeScroll, views)
+	return a.scroll(homeScroll, views, watchScroll(homeScroll, rowStep(), float32(vh), near, nil))
 }
 
 func (a *App) found(w *gogui.Window, query string) gogui.View {
-	hits, loaded, _ := a.o.Stremio.Search(query)
+	hits, loaded, err := a.o.Stremio.Search(query)
 	switch {
 	case !loaded:
 		return widgets.Spinner(int(widgets.PageWidth(w)), int(style.Reach()*cardUnits*tall))
+	case err != nil:
+		return a.failed()
 	case len(hits) == 0:
 		return note(say.T("stremio.nothing"))
 	}
@@ -100,11 +107,9 @@ func (a *App) found(w *gogui.Window, query string) gogui.View {
 		views = append(views, a.row(w, "stremio-found-"+strconv.Itoa(i), title(h.Row), h.Items,
 			true, near.has(i), rowExtra{}))
 	}
-	return a.scroll(foundScroll, views)
+	return a.scroll(foundScroll, views, watchScroll(foundScroll, rowStep(), float32(vh), near, nil))
 }
 
-// title names a row by its catalog and what it holds, as several addons call their rows
-// "Popular".
 func title(r stremio.Row) string {
 	name := r.Catalog.Name
 	if name == "" {
@@ -120,14 +125,9 @@ func title(r stremio.Row) string {
 	return name
 }
 
-// rowExtra is what a home row has beyond its cards.
 type rowExtra struct {
-	// more asks for the row's next page; nil for a row that doesn't page.
-	more func()
-	// paging is a next page on its way.
+	more   func()
 	paging bool
-	// genres is the genre chooser beside the heading and under it; nil for a catalog without
-	// genres.
 	genres *chips
 }
 
@@ -146,17 +146,18 @@ func (a *App) row(
 		line = widgets.Spinner(int(widgets.PageWidth(w)), int(side*tall))
 	} else {
 		vw, _ := w.WindowSize()
-		near := span{}
+		near, step := span{}, side+gogui.CurrentTheme().SpacingMedium
 		if shown {
-			near = onScreen(w, id, side+gogui.CurrentTheme().SpacingMedium, float32(vw))
+			near = onScreen(w, id, step, float32(vw))
+		}
+		more := func(now span) {
+			if extra.more != nil && now.has(len(items)-1) {
+				extra.more()
+			}
 		}
 		cards := make([]gogui.View, 0, len(items)+1)
 		for i, it := range items {
 			cards = append(cards, a.card(w, id+"-"+strconv.Itoa(i), it, side, near.has(i)))
-		}
-		// Reaching the row's last cards asks for the next page.
-		if shown && extra.more != nil && near.has(len(items)-1) {
-			extra.more()
 		}
 		if extra.paging {
 			cards = append(cards, widgets.Spinner(int(side), int(side*tall)))
@@ -169,7 +170,15 @@ func (a *App) row(
 			ID: id, Sizing: gogui.FillFit, Spacing: gogui.SpacingMedium,
 			Padding:    gogui.NewPadding(0, 0, bar.Size+2*bar.GapEdge, 0),
 			Scrollable: true, ScrollMode: gogui.ScrollHorizontalOnly, Clip: true,
-			OnGesture: a.o.UI.HoldStill, Content: cards,
+			Content:  cards,
+			OnScroll: watchScroll(id, step, float32(vw), near, more),
+			OnGesture: func(e gogui.EventCtx) {
+				a.o.UI.HoldStill(e)
+				if g := e.Event; g != nil && g.GestureType == gogui.GesturePan &&
+					g.GesturePhase == gogui.GesturePhaseChanged && g.GestureDX < 0 {
+					more(onScreen(e.Window, id, step, float32(vw)))
+				}
+			},
 		})
 	}
 	top := gogui.View(gogui.Label(heading, head))
@@ -189,8 +198,6 @@ func (a *App) row(
 	})
 }
 
-// card is one title. Its poster is asked for only when near is set: a card far off screen
-// shows its placeholder.
 func (a *App) card(
 	w *gogui.Window,
 	id string,

@@ -47,12 +47,15 @@ func TestAfterListsTheNextStreams(t *testing.T) {
 }
 
 func TestEndKeepsThePlaceAndStartsTheNextEpisode(t *testing.T) {
-	p := NewPlayer(PlayerOptions{})
+	p := New(Options{Settings: &memory{}}).Player()
 	next := make(chan string, 1)
 	p.onEnd = func(m Meta, v Video, c Choice) { next <- v.ID }
 	run := func(key string, v *Video, at, length time.Duration, natural bool) {
 		_, cancel := context.WithCancel(context.Background())
-		now := &playing{key: key, cancel: cancel, video: v, at: at, length: length}
+		now := &playing{
+			key: key, meta: Meta{Preview: Preview{ID: key}}, cancel: cancel,
+			video: v, at: at, length: length,
+		}
 		p.mu.Lock()
 		p.playing = now
 		p.mu.Unlock()

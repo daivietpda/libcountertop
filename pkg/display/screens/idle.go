@@ -42,7 +42,7 @@ func (a *App) idle(w *gogui.Window, v *idleview.View) gogui.View {
 	night := v.Night()
 	if l := a.o.Lovelace; l != nil {
 		if a.o.Settings().Idle.Saver != schema.SaverLovelace || night.Quiet() {
-			l.Wake()
+			l.Release()
 		} else {
 			v.Close()
 			whole := ui.Rect{W: vw, H: vh}

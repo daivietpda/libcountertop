@@ -4,12 +4,12 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+
+	"github.com/ygelfand/libcountertop/pkg/fetch"
 )
 
-// backupCount is how many more streams are tried, in order, when the chosen one fails.
 const backupCount = 3
 
-// backups are the streams listed after c for the same video, to try when c fails to play.
 func (s *Service) backups(m Meta, v *Video, c Choice) []Choice {
 	kind := m.Type
 	if v != nil && kind == "" {
@@ -25,7 +25,6 @@ func (s *Service) backups(m Meta, v *Video, c Choice) []Choice {
 	return after(kept, c)
 }
 
-// after lists up to backupCount choices that follow c, leaving c and its link out.
 func after(kept []Choice, c Choice) []Choice {
 	i := slices.IndexFunc(kept, func(k Choice) bool { return k.Stream.URL == c.Stream.URL })
 	var out []Choice
@@ -41,8 +40,6 @@ func after(kept []Choice, c Choice) []Choice {
 	return out
 }
 
-// nextVideo is the episode after v: the next in its season, else the first of the next season.
-// Specials, season 0, are never moved into or out of.
 func nextVideo(m Meta, v Video) (Video, bool) {
 	eps := m.Episodes(int(v.Season))
 	i := slices.IndexFunc(eps, func(e Video) bool { return e.ID == v.ID })
@@ -63,8 +60,6 @@ func nextVideo(m Meta, v Video) (Video, bool) {
 	return Video{}, false
 }
 
-// playNext starts the episode after v once v has played to its end, on a stream of the same
-// release as before where an addon groups them, else on the first one kept.
 func (s *Service) playNext(m Meta, v Video, before Choice) {
 	next, ok := nextVideo(m, v)
 	if !ok {
@@ -81,7 +76,7 @@ func (s *Service) playNext(m Meta, v Video, before Choice) {
 	if s.o.Limits != nil {
 		l = s.o.Limits()
 	}
-	kept, _ := Pick(found, l)
+	kept, _ := Pick(found, l, wanted())
 	if len(kept) == 0 {
 		slog.Info("stremio next episode has no stream", "id", next.ID)
 		return
@@ -98,6 +93,6 @@ func (s *Service) playNext(m Meta, v Video, before Choice) {
 		(before.Stream.BehaviorHints.BingeGroup != "" &&
 			kept[0].Stream.BehaviorHints.BingeGroup == before.Stream.BehaviorHints.BingeGroup))
 	if err := s.start(kept[i], m, &next, after(kept, kept[i])); err != nil {
-		slog.Warn("stremio next episode", "err", scrub(err))
+		slog.Warn("stremio next episode", "err", fetch.Bare(err))
 	}
 }

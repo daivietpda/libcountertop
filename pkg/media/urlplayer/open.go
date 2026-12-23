@@ -2,7 +2,6 @@ package urlplayer
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -37,7 +36,7 @@ func open(ctx context.Context, client *http.Client, url string, from int64) (str
 	req.Header.Set("Range", "bytes="+strconv.FormatInt(from, 10)+"-")
 	resp, err := client.Do(req)
 	if err != nil {
-		return stream{}, fmt.Errorf("urlplayer: fetching from %s: %w", host(url), unwrapURL(err))
+		return stream{}, fmt.Errorf("urlplayer: fetching from %s: %w", host(url), fetch.Bare(err))
 	}
 	contentType := resp.Header.Get("Content-Type")
 	switch resp.StatusCode {
@@ -79,19 +78,10 @@ func total(contentRange string) int64 {
 	return n
 }
 
-// host names where a stream comes from without its path: a stream's address can carry an
-// account key, and these errors end up in the log.
+// A stream's address can carry an account key.
 func host(address string) string {
 	if u, err := neturl.Parse(address); err == nil && u.Host != "" {
 		return u.Host
 	}
 	return "the stream's address"
-}
-
-// unwrapURL drops the address that net/http puts in a failed request's error.
-func unwrapURL(err error) error {
-	if u, ok := errors.AsType[*neturl.Error](err); ok {
-		return fmt.Errorf("%s: %w", u.Op, u.Err)
-	}
-	return err
 }

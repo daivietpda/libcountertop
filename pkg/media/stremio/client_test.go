@@ -211,12 +211,12 @@ func TestRequestsCarryTheAgentAndTheAddressAsWritten(t *testing.T) {
 		_, _ = w.Write(body)
 	}))
 	defer srv.Close()
-	if _, err := (Client{}).Manifest(context.Background(),
+	if _, err := (Client{Agent: testAgent}).Manifest(context.Background(),
 		srv.URL+"/language=vietnamese|torbox=k/manifest.json"); err != nil {
 		t.Fatal(err)
 	}
-	if agent != Agent {
-		t.Errorf("sent User-Agent %q, want %q", agent, Agent)
+	if agent != testAgent {
+		t.Errorf("sent User-Agent %q, want %q", agent, testAgent)
 	}
 	if path != "/language=vietnamese|torbox=k/manifest.json" {
 		t.Errorf("asked for %q, want the path as written", path)

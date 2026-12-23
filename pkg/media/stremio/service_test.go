@@ -3,7 +3,9 @@ package stremio
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -92,6 +94,40 @@ func TestServiceReadsAddonsAndPicksStreams(t *testing.T) {
 		len(p.Left) != 2 {
 		t.Fatalf("picked %+v", p)
 	}
+}
+
+func TestAFailedRowIsAskedForAgain(t *testing.T) {
+	meta, _ := addonServer(t, "cinemeta.json", nil)
+	var down atomic.Bool
+	down.Store(true)
+	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/catalog/") {
+			if down.Load() {
+				http.Error(w, "down", http.StatusBadGateway)
+				return
+			}
+			_, _ = w.Write([]byte(`{"metas":[{"id":"tt1","type":"movie","name":"Dune"}]}`))
+			return
+		}
+		http.Redirect(w, r, meta.URL+r.URL.Path, http.StatusFound)
+	}))
+	defer front.Close()
+	s := New(Options{Settings: &memory{
+		c: schema.Stremio{Addons: []string{front.URL + "/cfg/manifest.json"}},
+	}})
+	s.Open()
+	eventually(t, "reading the manifest", func() bool { return s.Status() == Ready })
+	row := s.Rows()[0]
+	eventually(t, "the failure", func() bool {
+		_, loaded, err := s.Row(row)
+		return loaded && err != nil
+	})
+	down.Store(false)
+	s.RetryFailed()
+	eventually(t, "the row", func() bool {
+		items, _, err := s.Row(row)
+		return err == nil && len(items) == 1
+	})
 }
 
 func TestSavingNewAddonsReadsThemAgain(t *testing.T) {

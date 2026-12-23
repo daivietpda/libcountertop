@@ -14,8 +14,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
 
-// stremioServer stands in for link.stremio.com and api.strem.io: the code ABCD is used on the
-// second read, and the account holds the addons given.
 func stremioServer(t *testing.T, addons ...string) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 	var reads atomic.Int32
@@ -93,6 +91,39 @@ func TestSigningInWithACodeReadsTheAccount(t *testing.T) {
 	}
 	if acc.Key != "session-key" || acc.Email != "me@example.com" || reads.Load() != 2 {
 		t.Fatalf("account %+v after %d reads", acc, reads.Load())
+	}
+}
+
+func TestTheCodesTokenIsNeverTheAccountKey(t *testing.T) {
+	linkEvery = 10 * time.Millisecond
+	t.Cleanup(func() { linkEvery = 3 * time.Second })
+	var reads, swaps atomic.Int32
+	refuse := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v2/read" {
+			reads.Add(1)
+			_, _ = io.WriteString(w, `{"result":{"authKey":"link-key"}}`)
+			return
+		}
+		switch {
+		case swaps.Add(1) == 1:
+			http.Error(w, "busy", http.StatusBadGateway)
+		case refuse:
+			_, _ = io.WriteString(w, `{"error":{"code":1,"message":"bad"}}`)
+		default:
+			_, _ = io.WriteString(w, `{"result":{"authKey":"session-key"}}`)
+		}
+	}))
+	defer srv.Close()
+	c := Client{LinkURL: srv.URL, AccountURL: srv.URL}
+	acc, err := c.AwaitCode(t.Context(), Code{Code: "ABCD"})
+	if err != nil || acc.Key != "session-key" || reads.Load() != 1 || swaps.Load() != 2 {
+		t.Fatalf("%+v, %v after %d reads, %d swaps", acc, err, reads.Load(), swaps.Load())
+	}
+	refuse = true
+	acc, err = c.AwaitCode(t.Context(), Code{Code: "ABCD"})
+	if _, refused := errors.AsType[*apiError](err); !refused || acc.Key != "" {
+		t.Fatalf("a refused token gave %+v, %v", acc, err)
 	}
 }
 

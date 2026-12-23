@@ -21,9 +21,6 @@ type (
 	Table   = setting.Table[schema.Stremio]
 )
 
-// NewTable is the Stremio settings: the addons, by manifest address. Addresses go one after
-// another with spaces or new lines between, since an addon's configuration can hold commas.
-// They stay off Home Assistant, as an address can carry a debrid key.
 func NewTable() *Table {
 	addons := Setting{Name: "addons", Group: Group, Icon: "mdi:puzzle", NoEntity: true}
 	addons.Kind = setting.Text
@@ -40,7 +37,6 @@ func NewTable() *Table {
 		setting.Messages{Text: msg.T, Missing: msg.Missing})
 }
 
-// Addresses splits what was typed or pasted into addon addresses, dropping repeats.
 func Addresses(v string) ([]string, error) {
 	out := []string{}
 	seen := map[string]bool{}

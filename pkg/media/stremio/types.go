@@ -1,6 +1,3 @@
-// Package stremio is a client for the Stremio addon protocol: an addon is an HTTP server that
-// answers /manifest.json and /{resource}/{type}/{id}[/{extra}].json with catalogs, metadata,
-// streams and subtitles. Nuvio and Stremio read the same addons.
 package stremio
 
 import (
@@ -12,7 +9,6 @@ import (
 	"strings"
 )
 
-// Manifest describes what an addon serves.
 type Manifest struct {
 	ID            string        `json:"id"`
 	Version       string        `json:"version"`
@@ -32,8 +28,6 @@ type ManifestHints struct {
 	ConfigurationRequired bool `json:"configurationRequired,omitempty"`
 }
 
-// Resource is one of the manifest's resources. The manifest may give a resource as a bare name, in
-// which case it takes the manifest's own types and idPrefixes.
 type Resource struct {
 	Name       string   `json:"name"`
 	Types      []string `json:"types,omitempty"`
@@ -55,7 +49,6 @@ func (r *Resource) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Catalog is a list of items an addon offers, such as "Popular movies".
 type Catalog struct {
 	Type  string  `json:"type"`
 	ID    string  `json:"id"`
@@ -63,14 +56,12 @@ type Catalog struct {
 	Extra []Extra `json:"extra,omitempty"`
 }
 
-// Extra is a parameter a catalog takes, such as search, genre or skip.
 type Extra struct {
 	Name       string   `json:"name"`
 	IsRequired bool     `json:"isRequired,omitempty"`
 	Options    []string `json:"options,omitempty"`
 }
 
-// Takes reports whether the catalog accepts the extra named.
 func (c Catalog) Takes(name string) bool {
 	for _, e := range c.Extra {
 		if e.Name == name {
@@ -80,8 +71,6 @@ func (c Catalog) Takes(name string) bool {
 	return false
 }
 
-// Needs reports whether the catalog can't be asked for without an extra, such as a catalog that
-// only searches.
 func (c Catalog) Needs() bool {
 	for _, e := range c.Extra {
 		if e.IsRequired {
@@ -91,7 +80,6 @@ func (c Catalog) Needs() bool {
 	return false
 }
 
-// Preview is a catalog entry.
 type Preview struct {
 	ID          string   `json:"id"`
 	Type        string   `json:"type"`
@@ -106,7 +94,6 @@ type Preview struct {
 	Genres      []string `json:"genres,omitempty"`
 }
 
-// Meta is an item's full metadata; a series lists its episodes as videos.
 type Meta struct {
 	Preview
 	Runtime  string  `json:"runtime,omitempty"`
@@ -114,8 +101,6 @@ type Meta struct {
 	Videos   []Video `json:"videos,omitempty"`
 }
 
-// Video is one playable part of an item, such as a series' episode. Its ID is what streams are
-// asked for.
 type Video struct {
 	ID        string `json:"id"`
 	Title     string `json:"title,omitempty"`
@@ -127,7 +112,6 @@ type Video struct {
 	Overview  string `json:"overview,omitempty"`
 }
 
-// Label is the episode's title, whichever field the addon filled.
 func (v Video) Label() string {
 	if v.Title != "" {
 		return v.Title
@@ -135,7 +119,6 @@ func (v Video) Label() string {
 	return v.Name
 }
 
-// Seasons lists the season numbers the videos belong to, in order, specials (season 0) last.
 func (m Meta) Seasons() []int {
 	seen := map[int]bool{}
 	var out []int
@@ -155,7 +138,6 @@ func (m Meta) Seasons() []int {
 	return out
 }
 
-// Episodes lists one season's videos in episode order.
 func (m Meta) Episodes(season int) []Video {
 	var out []Video
 	for _, v := range m.Videos {
@@ -167,8 +149,6 @@ func (m Meta) Episodes(season int) []Video {
 	return out
 }
 
-// Stream is one way to play a video. Only URL streams play here; the rest are kept so the reason
-// they were left out can be told.
 type Stream struct {
 	URL           string      `json:"url,omitempty"`
 	YouTube       string      `json:"ytId,omitempty"`
@@ -183,7 +163,6 @@ type Stream struct {
 	BehaviorHints StreamHints `json:"behaviorHints,omitzero"`
 }
 
-// About is the stream's description, whichever field the addon filled.
 func (s Stream) About() string {
 	if s.Description != "" {
 		return s.Description
@@ -204,7 +183,6 @@ type ProxyHeaders struct {
 	Response map[string]string `json:"response,omitempty"`
 }
 
-// Subtitle is a subtitle file for a stream or video.
 type Subtitle struct {
 	ID    string `json:"id"`
 	URL   string `json:"url"`
@@ -212,7 +190,6 @@ type Subtitle struct {
 	Label string `json:"label,omitempty"`
 }
 
-// number takes a JSON number or a string holding one, as addons write both.
 type number int
 
 func (n *number) UnmarshalJSON(b []byte) error {
@@ -230,7 +207,6 @@ func (n *number) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// text takes a JSON string or a number, as addons write both for ratings and years.
 type text string
 
 func (t *text) UnmarshalJSON(b []byte) error {

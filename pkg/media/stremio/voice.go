@@ -14,10 +14,8 @@ import (
 )
 
 const (
-	// ActionName is the Home Assistant Assist action that opens a film or series.
 	ActionName = "stremio"
-	// Ending is the words that end a sentence meant for this app, such as "on stremio".
-	Ending = "actions.stremio.ending"
+	Ending     = "actions.stremio.ending"
 
 	voiceWait = 8 * time.Second
 	readyWait = 5 * time.Second
@@ -25,15 +23,11 @@ const (
 
 var errNoAddons = errors.New("stremio: no addons")
 
-// Show is what a spoken request asks the app to open: a title, and for a series the season
-// to open at, or -1 for the first.
 type Show struct {
 	Item   Preview
 	Season int
 }
 
-// VoiceAction lets Home Assistant Assist open a film or series by its name. plain says whether
-// a sentence without the app's name is meant for it.
 func (s *Service) VoiceAction(plain func() bool, except ...string) actions.Action {
 	trigger := func(key string, when func() bool, except []string) actions.Trigger {
 		return actions.Trigger{
@@ -88,8 +82,6 @@ func (s *Service) voice(c esphome.Call) (string, error) {
 	return say.SpeakF("actions.stremio.opening", map[string]any{"Title": show.Item.Name}), nil
 }
 
-// Find picks the film or series a spoken name means: one stopped part-way first, at its
-// season, else the closest name the addons' searches give, else their first result.
 func (s *Service) Find(ctx context.Context, said string) (Show, error) {
 	watching := s.Watching()
 	var seen []match.Candidate
@@ -136,7 +128,6 @@ func (s *Service) Find(ctx context.Context, said string) (Show, error) {
 	return Show{Item: pick, Season: -1}, nil
 }
 
-// ready reads the addons when they haven't been, and waits a little for them.
 func (s *Service) ready(ctx context.Context) error {
 	if len(s.o.Settings.Read().Addons) == 0 {
 		return errNoAddons

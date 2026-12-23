@@ -9,14 +9,11 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
-// chips is a row's genre chooser: the chip beside the heading, and, while it is open, the
-// genres to pick from.
 type chips struct {
 	toggle gogui.View
 	list   gogui.View
 }
 
-// genre is the genre a row is narrowed to, empty for all.
 func (a *App) genre(r stremio.Row) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -38,7 +35,6 @@ func (a *App) setGenre(r stremio.Row, g string) {
 	a.redraw()
 }
 
-// genreChips is the genre chooser for a row whose catalog has genres; r.Genre is the one picked.
 func (a *App) genreChips(id string, r stremio.Row) *chips {
 	options := r.Genres()
 	if len(options) == 0 {

@@ -2002,9 +2002,8 @@ lovelace:
   entity:
     dashboard: Dashboard
     saver_dashboard: Screensaver dashboard
-    saver_scale: Screensaver render scale
+    saver_kept: Keep screensaver loaded
     saver_view: Screensaver view
-    scale: Dashboard render scale
     theme: Dashboard theme
     user: Dashboard user
     view: Dashboard view
@@ -2016,8 +2015,6 @@ lovelace:
     integration: Install the EchoLocal integration in Home Assistant
     user: Choose a user under Settings › Dashboard
   loading: Loading Home Assistant
-  scale:
-    value: '{{.N}}%'
   setting:
     dashboard:
       _: Dashboard
@@ -2028,15 +2025,12 @@ lovelace:
     saver_dashboard:
       _: Screensaver dashboard
       help: Home Assistant dashboard shown as the screensaver; empty uses the default dashboard
-    saver_scale:
-      _: Screensaver render scale
-      help: Zoom of the screensaver dashboard page, from 50 to 100 percent
+    saver_kept:
+      _: Keep screensaver loaded
+      help: Screensaver dashboard stays open in the background between screensavers
     saver_view:
       _: Screensaver view
       help: View of the screensaver dashboard to open; empty opens its first view
-    scale:
-      _: Render scale
-      help: Zoom of the Home Assistant dashboard page, from 50 to 100 percent
     sidebar:
       _: Sidebar
       help: Home Assistant's sidebar beside the dashboard
@@ -2835,14 +2829,14 @@ stremio:
     movie: Movies
     series: Series
     tv: TV
-  left: '{{.N}} more left out that this display can''t play (4K, HDR, DTS or torrents)'
   loading: Reading your addons…
   noaddons: Add a Stremio addon in Settings
   noepisodes: No episodes listed
   norows: Your addons have no catalogs; add Cinemeta for movies and series
   nostreamaddon: None of your addons gives streams for this; add a stream addon in Settings
-  nostreams: No stream this display can play
+  nostreams: No streams found
   nothing: Nothing found
+  unplayable: No playable streams
   play: Play
   resume: 'Resume from {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
@@ -2862,7 +2856,6 @@ stremio:
     unreachable: Can't reach the addons
   streams: Streams
   unreachable: Can't reach your addons
-  unread: 'Couldn''t read {{.Names}}, so no streams came from them'
   watched: 'Watched to {{.At}}'
 style:
   eink: E-ink

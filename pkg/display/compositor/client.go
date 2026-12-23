@@ -12,7 +12,6 @@ import (
 	"syscall"
 
 	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/androidwlegl"
-	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/fractionalscale"
 	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/viewporter"
 	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/wayland"
 	"github.com/ygelfand/libcountertop/pkg/display/compositor/internal/wire"
@@ -28,7 +27,6 @@ const (
 	globalOutput
 	globalSeat
 	globalViewporter
-	globalFractionalScale
 	globalWlegl
 )
 
@@ -50,14 +48,13 @@ type client struct {
 }
 
 type surface struct {
-	s        *wayland.Surface
-	pending  *wayland.Buffer
-	shown    *wayland.Buffer
-	damage   []image.Rectangle
-	frames   []*wayland.Callback
-	source   image.Rectangle
-	fraction *fractionalscale.FractionalScaleV1
-	window   *Window
+	s       *wayland.Surface
+	pending *wayland.Buffer
+	shown   *wayland.Buffer
+	damage  []image.Rectangle
+	frames  []*wayland.Callback
+	source  image.Rectangle
+	window  *Window
 }
 
 type pool struct {
@@ -137,7 +134,6 @@ func (d *display) GetRegistry(r *wayland.Registry) {
 	r.Global(globalOutput, wayland.OutputInterface, 4)
 	r.Global(globalSeat, wayland.SeatInterface, 7)
 	r.Global(globalViewporter, viewporter.ViewporterInterface, 1)
-	r.Global(globalFractionalScale, fractionalscale.FractionalScaleManagerV1Interface, 1)
 	r.Global(globalWlegl, androidwlegl.WleglInterface, androidwlegl.WleglVersion)
 }
 
@@ -177,51 +173,9 @@ func (r *registry) Bind(name uint32, id wire.NewID) {
 	case globalViewporter:
 		v := viewporter.BindViewporter(cl.conn, id)
 		v.Listener = &viewporterRequests{cl: cl, v: v}
-	case globalFractionalScale:
-		m := fractionalscale.BindFractionalScaleManagerV1(cl.conn, id)
-		m.Listener = &scaleManager{cl: cl, m: m}
 	case globalWlegl:
 		androidwlegl.BindWlegl(cl.conn, id).Listener = (*wlegl)(cl)
 	}
-}
-
-type scaleManager struct {
-	cl *client
-	m  *fractionalscale.FractionalScaleManagerV1
-}
-
-func (s *scaleManager) Destroy() { s.cl.gone(s.m.ID()) }
-
-func (s *scaleManager) GetFractionalScale(
-	f *fractionalscale.FractionalScaleV1,
-	ws *wayland.Surface,
-) {
-	surf := s.cl.surfaces[ws]
-	f.Listener = &fractionalScale{cl: s.cl, f: f, s: surf}
-	if surf == nil {
-		return
-	}
-	s.cl.mu.Lock()
-	surf.fraction = f
-	s.cl.mu.Unlock()
-	if surf.window != nil {
-		surf.window.sendScale()
-	}
-}
-
-type fractionalScale struct {
-	cl *client
-	f  *fractionalscale.FractionalScaleV1
-	s  *surface
-}
-
-func (f *fractionalScale) Destroy() {
-	if f.s != nil {
-		f.cl.mu.Lock()
-		f.s.fraction = nil
-		f.cl.mu.Unlock()
-	}
-	f.cl.gone(f.f.ID())
 }
 
 type viewporterRequests struct {

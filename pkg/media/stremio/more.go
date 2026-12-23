@@ -8,11 +8,8 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 )
 
-// rowMost is the most items a row keeps when it is paged further.
 const rowMost = 300
 
-// More asks a row's catalog for its next page, when it takes skip and has more to give, and
-// adds what came to the row. It does nothing while a page is on its way.
 func (s *Service) More(r Row) {
 	if !r.Catalog.Takes("skip") {
 		return
@@ -36,7 +33,6 @@ func (s *Service) More(r Row) {
 		if generation == s.generation {
 			sh.busy = false
 			if err != nil {
-				// Keep what the row shows; the next scroll to its end asks again.
 				slog.Warn("stremio more", "err", err)
 			} else {
 				added := addNew(&sh.items, got)
@@ -49,7 +45,6 @@ func (s *Service) More(r Row) {
 	})
 }
 
-// Paging reports whether a row's next page is on its way.
 func (s *Service) Paging(r Row) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -57,8 +52,6 @@ func (s *Service) Paging(r Row) bool {
 	return sh != nil && sh.loaded && sh.busy
 }
 
-// addNew adds the items not already in the list, as some addons repeat a page's last items, and
-// says how many were new.
 func addNew(list *[]Preview, got []Preview) int {
 	seen := make(map[string]bool, len(*list))
 	for _, it := range *list {

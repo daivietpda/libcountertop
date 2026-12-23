@@ -46,8 +46,6 @@ func SettingsPage(s *stremio.Service, sh *shell.Shell) *shell.Page {
 	return page
 }
 
-// accountRows sign in to a Stremio account, or, once signed in, read its addon list again and
-// sign out.
 func accountRows(s *stremio.Service, sh *shell.Shell) ([]menu.Row, []func(int)) {
 	back := func() {
 		if sh != nil {
@@ -81,7 +79,6 @@ func accountRows(s *stremio.Service, sh *shell.Shell) ([]menu.Row, []func(int)) 
 	}
 }
 
-// Synced says where reading the account's addon list stands.
 func Synced(s *stremio.Service) string {
 	busy, at, n, problem := s.Synced()
 	switch {

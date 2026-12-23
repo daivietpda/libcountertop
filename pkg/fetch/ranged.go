@@ -285,7 +285,7 @@ func (r *Ranged) once(ctx context.Context, off, size int64) ([]byte, int64, erro
 	began := time.Now()
 	resp, err := r.client.Do(req)
 	if err != nil {
-		err = bare(err)
+		err = Bare(err)
 		if ctx.Err() != nil {
 			slog.Debug("fetch", "range", span, "size", size, "err", err, "took", time.Since(began))
 		} else {
@@ -445,16 +445,14 @@ func (r *Ranged) Close() error {
 	return nil
 }
 
-// bare drops the address from a failed request's error: a stream's address can carry an
-// account key in its path, and the error ends up in the log.
-func bare(err error) error {
+// Bare drops the address from a failed request's error.
+func Bare(err error) error {
 	if u, ok := errors.AsType[*neturl.Error](err); ok {
 		return fmt.Errorf("%s: %w", u.Op, u.Err)
 	}
 	return err
 }
 
-// hide copies request headers for the log without the ones that carry credentials.
 func hide(h http.Header) http.Header {
 	c := h.Clone()
 	for _, k := range []string{"Authorization", "Proxy-Authorization", "Cookie"} {

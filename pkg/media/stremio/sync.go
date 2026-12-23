@@ -12,10 +12,8 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
 
-// syncEvery is how often an open app reads the account's addon list again.
 const syncEvery = 30 * time.Minute
 
-// signing is a sign-in under way, shown in place of the catalogs.
 type signing struct {
 	on      bool
 	asking  bool
@@ -24,7 +22,6 @@ type signing struct {
 	stop    context.CancelFunc
 }
 
-// syncing is where reading the account's addon list stands.
 type syncing struct {
 	busy    bool
 	at      time.Time
@@ -32,28 +29,22 @@ type syncing struct {
 	problem error
 }
 
-// SignedIn reports whether a Stremio account is signed in.
 func (s *Service) SignedIn() bool { return s.o.Settings.Read().SignedIn() }
 
-// Email names the signed-in account.
 func (s *Service) Email() string { return s.o.Settings.Read().Email }
 
-// Signing reports whether a sign-in is under way.
 func (s *Service) Signing() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.sign.on
 }
 
-// Code is the sign-in under way: the code to type, whether it is still being asked for, and
-// why the last try failed.
 func (s *Service) Code() (Code, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.sign.code, s.sign.asking, s.sign.problem
 }
 
-// SignIn asks for a sign-in code and waits for it to be used on a phone.
 func (s *Service) SignIn() {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
@@ -108,7 +99,6 @@ func (s *Service) signFailed(ctx context.Context, err error) {
 	s.redraw()
 }
 
-// CancelSignIn stops a sign-in under way.
 func (s *Service) CancelSignIn() {
 	s.mu.Lock()
 	if s.sign.stop != nil {
@@ -119,7 +109,6 @@ func (s *Service) CancelSignIn() {
 	s.redraw()
 }
 
-// SignOut forgets the account. The addons it brought stay in the list.
 func (s *Service) SignOut() {
 	if err := s.o.Settings.Update(
 		func(c *schema.Stremio) { c.Account, c.Email = "", "" },
@@ -132,15 +121,12 @@ func (s *Service) SignOut() {
 	s.redraw()
 }
 
-// Synced is where reading the account's addon list stands: whether it is under way, when it
-// last worked, how many addons it gave, and why it last failed.
 func (s *Service) Synced() (busy bool, at time.Time, count int, problem error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.synced.busy, s.synced.at, s.synced.count, s.synced.problem
 }
 
-// Sync reads the signed-in account's addon list and makes it the app's list.
 func (s *Service) Sync() {
 	key := s.o.Settings.Read().Account
 	if key == "" {
@@ -198,7 +184,6 @@ func (s *Service) sync(key string) {
 	s.redraw()
 }
 
-// due reports whether the account's list should be read again now.
 func (s *Service) due() bool {
 	if !s.SignedIn() {
 		return false
@@ -208,7 +193,6 @@ func (s *Service) due() bool {
 	return !s.synced.busy && (s.synced.at.IsZero() || time.Since(s.synced.at) > syncEvery)
 }
 
-// first keeps the addresses the settings take, without repeats, up to the most the app reads.
 func first(list []string) []string {
 	out := []string{}
 	seen := map[string]bool{}

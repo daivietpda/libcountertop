@@ -247,6 +247,15 @@ func TestRollbackIsAnnouncedOnlyWithATrial(t *testing.T) {
 	}
 }
 
+func TestARollbackToTheReportedVersionIsAnnounced(t *testing.T) {
+	saved := &settings{Update: schema.Update{LastVersion: "1.0"}}
+	u := build(trialSource{source: &source{}, from: "1.1"}, saved)
+	u.Announce()
+	if got := u.status.Get(); got != "rolled back from 1.1" {
+		t.Errorf("status = %q", got)
+	}
+}
+
 func TestAPendingRebootIsShownOnce(t *testing.T) {
 	u := build(&source{}, &settings{})
 	u.RebootPending(true)

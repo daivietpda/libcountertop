@@ -24,7 +24,7 @@ type Playing struct {
 type Captions struct {
 	Read    func(ctx context.Context, t Track) ([]Cue, error)
 	Changed func()
-	Wanted  []string
+	Wanted  func() []string
 
 	mu     sync.Mutex
 	key    string
@@ -59,9 +59,9 @@ func (c *Captions) Offer(key string, tracks []Track) {
 	if inVideo >= 0 && !slices.ContainsFunc(c.tracks, Track.InVideo) {
 		c.tracks = append(c.tracks, Track{})
 	}
-	auto := c.chosen < 0 && !c.off && len(tracks) > 0 && !tracks[0].InVideo() &&
+	auto := c.Wanted != nil && c.chosen < 0 && !c.off && len(tracks) > 0 && !tracks[0].InVideo() &&
 		slices.ContainsFunc(
-			c.Wanted,
+			c.Wanted(),
 			func(w string) bool { return Language(w) == Language(tracks[0].Lang) },
 		)
 	c.mu.Unlock()

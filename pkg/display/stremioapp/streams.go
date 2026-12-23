@@ -12,7 +12,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
-// pick opens the streams of the item's video: v is nil for a film, the episode for a series.
 func (a *App) pick(v *stremio.Video) {
 	it := a.current()
 	id := it.ID
@@ -36,7 +35,6 @@ func (a *App) asked() (stremio.Preview, *stremio.Video, string, string) {
 	return it, nil, it.Type, it.ID
 }
 
-// watching names what the streams are for: the film, or the series' episode.
 func (a *App) watching() string {
 	it, v, _, _ := a.asked()
 	if v == nil {
@@ -62,7 +60,10 @@ func (a *App) streamsPage(w *gogui.Window) gogui.View {
 	var views []gogui.View
 	if len(p.Kept) == 0 {
 		text := say.T("stremio.nostreams")
-		if p.Asked == 0 && len(a.o.Stremio.Broken()) == 0 {
+		switch {
+		case p.Unplayable():
+			text = say.T("stremio.unplayable")
+		case p.Asked == 0 && len(a.o.Stremio.Broken()) == 0:
 			text = say.T("stremio.nostreamaddon")
 		}
 		views = append(views, wrap(text, quiet))
@@ -70,17 +71,10 @@ func (a *App) streamsPage(w *gogui.Window) gogui.View {
 	for i, c := range p.Kept {
 		views = append(views, a.source(w, fmt.Sprintf("stremio-stream-%d", i), c, m, v))
 	}
-	if n := len(p.Left); n > 0 {
-		views = append(views, wrap(say.F("stremio.left", map[string]any{"N": n}), quiet))
-	}
-	if broken := a.o.Stremio.Broken(); len(broken) > 0 {
-		views = append(views, wrap(say.F("stremio.unread",
-			map[string]any{"Names": strings.Join(broken, ", ")}), quiet))
-	}
 	if p.Failed > 0 {
 		views = append(views, wrap(say.F("stremio.failed", map[string]any{"N": p.Failed}), quiet))
 	}
-	return a.spinning(w, a.scroll("stremio-streams", views))
+	return a.spinning(w, a.scroll("stremio-streams", views, nil))
 }
 
 func (a *App) source(
@@ -98,15 +92,14 @@ func (a *App) source(
 	if about := firstLine(c.Stream.About()); about != "" {
 		lines = append(lines, gogui.Label(widgets.Ellipsize(w, about, quiet, room), quiet))
 	}
-	key := stremio.Key(m, v)
-	if a.isStarting(key) {
+	if a.startingStream() == c.Stream.URL {
 		lines = append(lines, gogui.Label(say.T("stremio.starting"), quiet))
 	}
 	return a.o.UI.Toolkit.Pressable(gogui.Column, gogui.ContainerCfg{
 		ID: id, Sizing: gogui.FillFit, Padding: gogui.PaddingSmall, Spacing: gogui.SpacingSmall,
 		Radius: gogui.RadiusMedium, Color: gogui.CurrentTheme().Cfg.ColorPanel, Content: lines,
 	}, func(e gogui.EventCtx) {
-		a.start(key, func() error { return a.o.Stremio.Play(c, m, v) })
+		a.start(c, m, v)
 		e.Consume()
 	})
 }

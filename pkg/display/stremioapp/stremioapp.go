@@ -1,5 +1,3 @@
-// Package stremioapp is the Stremio app: catalogs, search and streams from Stremio addons, the
-// same addons Nuvio and Stremio read, played on the display.
 package stremioapp
 
 import (
@@ -14,6 +12,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/display/navigation"
 	"github.com/ygelfand/libcountertop/pkg/display/shell"
 	"github.com/ygelfand/libcountertop/pkg/display/widgets"
+	"github.com/ygelfand/libcountertop/pkg/fetch"
 	"github.com/ygelfand/libcountertop/pkg/media/stremio"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	"github.com/ygelfand/libcountertop/pkg/say"
@@ -33,13 +32,10 @@ type Options struct {
 	Redraw  func()
 }
 
-// signWait keeps a page up while a sign-in code waits, since the code runs out after five
-// minutes and the person reads it off the display.
 const signWait = 6 * time.Minute
 
 type Page struct {
-	name string
-	// signing reports a sign-in waiting for its code to be typed.
+	name    string
 	signing func() bool
 }
 
@@ -59,16 +55,14 @@ type App struct {
 	sources  *Page
 	pictures *covers.Covers
 
-	mu       sync.Mutex
-	typed    string
-	query    string
-	pause    *time.Timer
-	item     stremio.Preview
-	season   int
-	video    *stremio.Video
-	starting string
-	// genres narrows home rows to a genre, by the row's key with no genre; genreOpen is the
-	// row whose genres are shown to pick from.
+	mu        sync.Mutex
+	typed     string
+	query     string
+	pause     *time.Timer
+	item      stremio.Preview
+	season    int
+	video     *stremio.Video
+	starting  string
 	genres    map[string]string
 	genreOpen string
 }
@@ -145,14 +139,14 @@ func (a *App) gated(build func(*gogui.Window) gogui.View) func(*gogui.Window) go
 	}
 }
 
-func (a *App) start(key string, play func() error) {
+func (a *App) start(c stremio.Choice, m stremio.Meta, v *stremio.Video) {
 	a.mu.Lock()
-	a.starting = key
+	a.starting = c.Stream.URL
 	a.mu.Unlock()
 	a.redraw()
 	safe.Go("stremio play", func() {
-		if err := play(); err != nil {
-			slog.Warn("stremio play", "video", key, "err", err)
+		if err := a.o.Stremio.Play(c, m, v); err != nil {
+			slog.Warn("stremio play", "video", stremio.Key(m, v), "err", fetch.Bare(err))
 		}
 		a.mu.Lock()
 		a.starting = ""
@@ -161,15 +155,14 @@ func (a *App) start(key string, play func() error) {
 	})
 }
 
-func (a *App) isStarting(key string) bool {
+func (a *App) startingStream() string {
 	a.mu.Lock()
 	asked := a.starting
 	a.mu.Unlock()
 	if asked != "" {
-		return key == "" || asked == key
+		return asked
 	}
-	now, ok := a.o.Stremio.Player().Starting()
-	return ok && (key == "" || now == key)
+	return a.o.Stremio.Player().Starting()
 }
 
 func (a *App) redraw() {

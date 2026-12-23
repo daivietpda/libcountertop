@@ -11,8 +11,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
-// goOnRow is the Continue watching row: the videos stopped part-way, the latest first. It is
-// nil when there are none.
 func (a *App) goOnRow(w *gogui.Window, shown bool) gogui.View {
 	list := a.o.Stremio.Watching()
 	if len(list) == 0 {
@@ -23,9 +21,9 @@ func (a *App) goOnRow(w *gogui.Window, shown bool) gogui.View {
 	head := gogui.CurrentTheme().Cfg.TextStyleDef
 	head.Size *= 1.2
 	vw, _ := w.WindowSize()
-	near := span{}
+	near, step := span{}, side+gogui.CurrentTheme().SpacingMedium
 	if shown {
-		near = onScreen(w, id, side+gogui.CurrentTheme().SpacingMedium, float32(vw))
+		near = onScreen(w, id, step, float32(vw))
 	}
 	cards := make([]gogui.View, 0, len(list))
 	for i, it := range list {
@@ -37,6 +35,7 @@ func (a *App) goOnRow(w *gogui.Window, shown bool) gogui.View {
 		Padding:    gogui.NewPadding(0, 0, bar.Size+2*bar.GapEdge, 0),
 		Scrollable: true, ScrollMode: gogui.ScrollHorizontalOnly, Clip: true,
 		OnGesture: a.o.UI.HoldStill, Content: cards,
+		OnScroll: watchScroll(id, step, float32(vw), near, nil),
 	})
 	return gogui.Column(gogui.ContainerCfg{
 		Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingSmall,
@@ -73,7 +72,6 @@ func (a *App) watchedCard(
 	})
 }
 
-// watchedFacts says which episode, and how much is left.
 func watchedFacts(it stremio.Watched) string {
 	var episode, left string
 	if it.Episode > 0 {
@@ -85,7 +83,6 @@ func watchedFacts(it stremio.Watched) string {
 	return joined(episode, left)
 }
 
-// goOn opens what was stopped: the film, or the series at the stopped episode's season.
 func (a *App) goOn(it stremio.Watched) {
 	season := -1
 	if it.Episode > 0 {
@@ -97,7 +94,6 @@ func (a *App) goOn(it stremio.Watched) {
 	a.o.Shell.Push(a.title)
 }
 
-// spoken opens what a spoken request named, over whatever the app showed.
 func (a *App) spoken(show stremio.Show) {
 	a.o.Stremio.Open()
 	a.mu.Lock()

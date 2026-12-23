@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ygelfand/libcountertop/pkg/fetch"
 	"github.com/ygelfand/libcountertop/pkg/media/cast"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
 	"github.com/ygelfand/libcountertop/pkg/media/urlplayer"
@@ -21,20 +22,20 @@ import (
 )
 
 const (
-	hlsType    = "application/vnd.apple.mpegurl"
-	watchEvery = time.Second
-	// startWait is how long a stream may take to show a picture before the next one is tried.
-	startWait = time.Minute
-	// endSlack counts a video stopped this close to its end as watched to the end.
-	endSlack = 90 * time.Second
-	// resumeLeast is how far into a video it has to be watched for its place to be kept.
+	hlsType     = "application/vnd.apple.mpegurl"
+	watchEvery  = time.Second
+	startWait   = time.Minute
+	endSlack    = 90 * time.Second
 	resumeLeast = 2 * time.Minute
-	resumeMost  = 200
 )
 
-var errNoPicture = errors.New("stremio: no picture from the stream")
+var (
+	errNoPicture = errors.New("stremio: no picture from the stream")
+	errTooShort  = errors.New("stremio: the stream ends before the resume point")
+)
 
 type PlayerOptions struct {
+	Agent    string
 	Output   playback.Output
 	Target   func() playback.Target
 	Resample func(from int) func(stereo []int16) []int16
@@ -42,7 +43,6 @@ type PlayerOptions struct {
 	Changed  func()
 }
 
-// Player plays chosen streams with the url player.
 type Player struct {
 	o       PlayerOptions
 	headers atomic.Pointer[map[string]string]
@@ -50,13 +50,9 @@ type Player struct {
 	mu      sync.Mutex
 	player  *urlplayer.Player
 	playing *playing
-	// resume keeps where each video was stopped part-way, by its key.
-	resume map[string]time.Duration
-	// onEnd is told when an episode plays to its end, to start the next one.
-	onEnd func(m Meta, v Video, c Choice)
-	// onKeep is told each time a video's place is kept, at > 0, or forgotten, at == 0, so the
-	// places can outlast a restart. m and v are empty when a place is forgotten by key.
-	onKeep func(key string, m Meta, v *Video, at, length time.Duration)
+	place   func(key string) (at, length time.Duration)
+	onEnd   func(m Meta, v Video, c Choice)
+	onKeep  func(key string, m Meta, v *Video, at, length time.Duration)
 
 	captions captions
 }
@@ -69,12 +65,17 @@ type playing struct {
 	video   *Video
 	backups []Choice
 	began   time.Time
+	from    time.Duration
 
 	mu         sync.Mutex
 	at, length time.Duration
 }
 
-// nearEnd says whether the video was watched to within endSlack of its end.
+func (n *playing) startsPastEnd(player *urlplayer.Player) bool {
+	sh, ok := player.Shown()
+	return ok && n.from > 0 && sh.Length > 0 && n.from >= sh.Length
+}
+
 func (n *playing) nearEnd() bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -92,12 +93,11 @@ func NewPlayer(o PlayerOptions) *Player {
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	out.Transport = headed{base: base, headers: &p.headers}
+	out.Transport = headed{base: base, agent: o.Agent, headers: &p.headers}
 	p.o.HTTP = &out
 	return p
 }
 
-// Key names a video being played: the item's id for a film, the episode's for a series.
 func Key(m Meta, v *Video) string {
 	if v != nil {
 		return v.ID
@@ -107,7 +107,6 @@ func Key(m Meta, v *Video) string {
 
 func (p *Player) Play(c Choice, m Meta, v *Video) error { return p.play(c, m, v, nil) }
 
-// play plays c, keeping backups to try in turn when it fails.
 func (p *Player) play(c Choice, m Meta, v *Video, backups []Choice) error {
 	md := cast.Metadata{Title: m.Name}
 	if v != nil {
@@ -159,8 +158,6 @@ func pad(n int) string {
 	return itoa(n)
 }
 
-// contentType guesses the stream's type from its file name; the url player sniffs files whose
-// type stays empty.
 func contentType(s Stream) string {
 	name := s.BehaviorHints.Filename
 	if u, err := url.Parse(s.URL); err == nil && name == "" {
@@ -185,6 +182,8 @@ func contentType(s Stream) string {
 }
 
 func (p *Player) load(now *playing, media cast.Media) error {
+	at, length := p.kept(now.key)
+	now.from, now.at, now.length = at, at, length
 	p.mu.Lock()
 	if p.player == nil {
 		p.player = urlplayer.New(urlplayer.Options{
@@ -203,7 +202,6 @@ func (p *Player) load(now *playing, media cast.Media) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	now.cancel = cancel
 	p.playing = now
-	at := p.resume[now.key]
 	p.mu.Unlock()
 	p.started(player, now.key, media.URL())
 	if before != nil {
@@ -230,7 +228,7 @@ func (p *Player) load(now *playing, media cast.Media) error {
 func (p *Player) follow(ctx context.Context, player *urlplayer.Player, now *playing) {
 	watch := time.NewTicker(watchEvery)
 	defer watch.Stop()
-	var seen, waited bool
+	var seen, ready, waited bool
 	for {
 		select {
 		case <-ctx.Done():
@@ -238,15 +236,29 @@ func (p *Player) follow(ctx context.Context, player *urlplayer.Player, now *play
 		case <-watch.C:
 		}
 		if err := player.Failed(); err != nil {
-			slog.Warn("stremio play", "video", now.key, "err", scrub(err))
+			slog.Warn("stremio play", "video", now.key, "err", fetch.Bare(err))
 			if !p.failover(now, err) {
 				p.end(now, false)
+			}
+			return
+		}
+		if now.startsPastEnd(player) {
+			slog.Warn("stremio play", "video", now.key, "err", errTooShort)
+			if !p.failover(now, errTooShort) {
+				p.end(now, false)
+				_ = player.Stop()
+				if p.o.Output != nil {
+					p.o.Output.Failed(errTooShort)
+				}
 			}
 			return
 		}
 		sh, shown := player.Shown()
 		if shown {
 			seen = true
+		}
+		if player.Ready() {
+			ready = true
 			now.mu.Lock()
 			now.at = player.Elapsed()
 			if sh.Length > 0 {
@@ -254,7 +266,7 @@ func (p *Player) follow(ctx context.Context, player *urlplayer.Player, now *play
 			}
 			now.mu.Unlock()
 		}
-		if !seen && !waited && time.Since(now.began) > startWait && !player.Ready() {
+		if !ready && !waited && time.Since(now.began) > startWait {
 			waited = true
 			slog.Warn("stremio play", "video", now.key, "err", errNoPicture)
 			if p.failover(now, errNoPicture) {
@@ -268,7 +280,6 @@ func (p *Player) follow(ctx context.Context, player *urlplayer.Player, now *play
 	}
 }
 
-// failover plays the next backup stream of a video that failed, and says whether there was one.
 func (p *Player) failover(now *playing, err error) bool {
 	p.mu.Lock()
 	if p.playing != now || len(now.backups) == 0 {
@@ -277,18 +288,16 @@ func (p *Player) failover(now *playing, err error) bool {
 	}
 	next, rest := now.backups[0], now.backups[1:]
 	p.mu.Unlock()
-	slog.Info("stremio tries the next stream", "after", scrub(err), "addon", next.Addon,
+	slog.Info("stremio tries the next stream", "after", fetch.Bare(err), "addon", next.Addon,
 		"height", next.Height, "left", len(rest))
 	safe.Go("stremio next stream", func() {
 		if err := p.play(next, now.meta, now.video, rest); err != nil {
-			slog.Warn("stremio next stream", "err", scrub(err))
+			slog.Warn("stremio next stream", "err", fetch.Bare(err))
 		}
 	})
 	return true
 }
 
-// end closes a video. natural is a video played to its end, which forgets its place and starts
-// a series' next episode.
 func (p *Player) end(now *playing, natural bool) {
 	p.mu.Lock()
 	if p.playing != now {
@@ -299,21 +308,14 @@ func (p *Player) end(now *playing, natural bool) {
 	now.mu.Lock()
 	at, length := now.at, now.length
 	now.mu.Unlock()
-	if p.resume == nil {
-		p.resume = map[string]time.Duration{}
-	}
-	kept := time.Duration(0)
 	if natural || at < resumeLeast || (length > 0 && at > length-endSlack) {
-		delete(p.resume, now.key)
-	} else if len(p.resume) < resumeMost {
-		p.resume[now.key] = at
-		kept = at
+		at = 0
 	}
 	onEnd, onKeep := p.onEnd, p.onKeep
 	p.mu.Unlock()
 	now.cancel()
 	if onKeep != nil {
-		onKeep(now.key, now.meta, now.video, kept, length)
+		onKeep(now.key, now.meta, now.video, at, length)
 	}
 	p.changed()
 	if natural && now.video != nil && onEnd != nil {
@@ -321,37 +323,22 @@ func (p *Player) end(now *playing, natural bool) {
 	}
 }
 
-// Forget drops a video's kept place, so it plays from the top.
 func (p *Player) Forget(key string) {
-	p.mu.Lock()
-	delete(p.resume, key)
-	onKeep := p.onKeep
-	p.mu.Unlock()
-	if onKeep != nil {
-		onKeep(key, Meta{}, nil, 0, 0)
+	if p.onKeep != nil {
+		p.onKeep(key, Meta{}, nil, 0, 0)
 	}
 }
 
-// restore takes the places kept before a restart.
-func (p *Player) restore(places map[string]time.Duration) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.resume == nil {
-		p.resume = map[string]time.Duration{}
+func (p *Player) kept(key string) (at, length time.Duration) {
+	if p.place == nil {
+		return 0, 0
 	}
-	for k, at := range places {
-		if len(p.resume) >= resumeMost {
-			break
-		}
-		p.resume[k] = at
-	}
+	return p.place(key)
 }
 
-// Resume says where a video was stopped part-way, zero when it starts from the top.
 func (p *Player) Resume(key string) time.Duration {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.resume[key]
+	at, _ := p.kept(key)
+	return at
 }
 
 func (p *Player) Stop() {
@@ -366,21 +353,20 @@ func (p *Player) Stop() {
 	}
 }
 
-// Starting names the video that was asked for and hasn't shown yet.
-func (p *Player) Starting() (string, bool) {
+func (p *Player) Starting() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.playing == nil || p.player == nil || p.player.Ready() {
-		return "", false
+		return ""
 	}
-	return p.playing.key, true
+	return p.playing.choice.Stream.URL
 }
 
 func (p *Player) finished() {
 	p.mu.Lock()
-	now := p.playing
+	now, player := p.playing, p.player
 	p.mu.Unlock()
-	if now != nil {
+	if now != nil && !now.startsPastEnd(player) {
 		p.end(now, true)
 	}
 }
@@ -391,17 +377,16 @@ func (p *Player) changed() {
 	}
 }
 
-// headed adds the playing stream's own request headers, which an addon can ask for when its
-// host checks the player's name or referrer.
 type headed struct {
 	base    http.RoundTripper
+	agent   string
 	headers *atomic.Pointer[map[string]string]
 }
 
 func (h headed) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
-	if r.Header.Get("User-Agent") == "" {
-		r.Header.Set("User-Agent", Agent)
+	if h.agent != "" && r.Header.Get("User-Agent") == "" {
+		r.Header.Set("User-Agent", h.agent)
 	}
 	m := h.headers.Load()
 	if m == nil {

@@ -113,6 +113,9 @@ func (s Shared) Clone() Shared {
 	s.YouTubeAccounts = s.YouTubeAccounts.Clone()
 	s.IPTV = s.IPTV.Clone()
 	s.Stremio = s.Stremio.Clone()
+	s.TV = s.TV.Clone()
+	s.Calendar = s.Calendar.Clone()
+	s.Media = s.Media.Clone()
 	return s
 }
 

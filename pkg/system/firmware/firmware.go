@@ -268,7 +268,7 @@ func (u *Firmware[M]) Announce() {
 
 		version := u.deps.Version
 		finish := "installed " + version + ", reboot to finish"
-		if u.deps.Settings.Read().LastVersion == version {
+		if u.rolledBack == "" && u.deps.Settings.Read().LastVersion == version {
 			if pending {
 				u.status.Set(component.Fit(finish))
 			}

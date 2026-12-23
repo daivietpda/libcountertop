@@ -1996,9 +1996,8 @@ lovelace:
   entity:
     dashboard: Dashboard
     saver_dashboard: Schermbeveiligingsdashboard
-    saver_scale: Weergaveschaal van de schermbeveiliging
+    saver_kept: Schermbeveiliging geladen houden
     saver_view: Schermbeveiligingsweergave
-    scale: Weergaveschaal van het dashboard
     theme: Dashboardthema
     user: Dashboardgebruiker
     view: Dashboardweergave
@@ -2010,8 +2009,6 @@ lovelace:
     integration: Installeer de EchoLocal-integratie in Home Assistant
     user: Kies een gebruiker via Instellingen › Dashboard
   loading: Home Assistant laden
-  scale:
-    value: '{{.N}}%'
   setting:
     dashboard:
       _: Dashboard
@@ -2022,15 +2019,12 @@ lovelace:
     saver_dashboard:
       _: Schermbeveiligingsdashboard
       help: Home Assistant-dashboard als schermbeveiliging; leeg gebruikt het standaarddashboard
-    saver_scale:
-      _: Weergaveschaal van de schermbeveiliging
-      help: Zoom van de dashboardpagina van de schermbeveiliging, van 50 tot 100 procent
+    saver_kept:
+      _: Schermbeveiliging geladen houden
+      help: Het dashboard van de schermbeveiliging blijft tussen schermbeveiligingen op de achtergrond open
     saver_view:
       _: Schermbeveiligingsweergave
       help: Weergave van het schermbeveiligingsdashboard om te openen; leeg opent de eerste weergave
-    scale:
-      _: Weergaveschaal
-      help: Zoom van de Home Assistant-dashboardpagina, van 50 tot 100 procent
     sidebar:
       _: Zijbalk
       help: De zijbalk van Home Assistant naast het dashboard
@@ -2820,14 +2814,14 @@ stremio:
     movie: Films
     series: Series
     tv: TV
-  left: 'Nog {{.N}} weggelaten die dit scherm niet kan afspelen (4K, HDR, DTS of torrents)'
   loading: Je add-ons lezen…
   noaddons: Voeg een Stremio-add-on toe in Instellingen
   noepisodes: Geen afleveringen vermeld
   norows: Je add-ons hebben geen catalogi; voeg Cinemeta toe voor films en series
   nostreamaddon: Geen van je add-ons geeft hiervoor streams; voeg een stream-add-on toe in Instellingen
-  nostreams: Geen stream die dit scherm kan afspelen
+  nostreams: Geen streams gevonden
   nothing: Niets gevonden
+  unplayable: Geen afspeelbare streams
   play: Afspelen
   resume: 'Verder vanaf {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
@@ -2847,7 +2841,6 @@ stremio:
     unreachable: Add-ons niet bereikbaar
   streams: Streams
   unreachable: Je add-ons zijn niet bereikbaar
-  unread: '{{.Names}} kon niet gelezen worden, dus daar kwamen geen streams vandaan'
   watched: 'Gekeken tot {{.At}}'
 style:
   eink: E-ink

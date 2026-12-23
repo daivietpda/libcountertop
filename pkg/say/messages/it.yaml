@@ -1996,9 +1996,8 @@ lovelace:
   entity:
     dashboard: Dashboard
     saver_dashboard: Dashboard del salvaschermo
-    saver_scale: Scala di rendering del salvaschermo
+    saver_kept: Mantieni caricato il salvaschermo
     saver_view: Vista del salvaschermo
-    scale: Scala di rendering della dashboard
     theme: Tema della dashboard
     user: Utente della dashboard
     view: Vista della dashboard
@@ -2010,8 +2009,6 @@ lovelace:
     integration: Installa l'integrazione EchoLocal in Home Assistant
     user: Scegli un utente in Impostazioni › Dashboard
   loading: Caricamento di Home Assistant
-  scale:
-    value: '{{.N}}%'
   setting:
     dashboard:
       _: Dashboard
@@ -2022,15 +2019,12 @@ lovelace:
     saver_dashboard:
       _: Dashboard del salvaschermo
       help: Dashboard di Home Assistant mostrata come salvaschermo; vuoto usa quella predefinita
-    saver_scale:
-      _: Scala di rendering del salvaschermo
-      help: Zoom della pagina dashboard del salvaschermo, dal 50 al 100 percento
+    saver_kept:
+      _: Mantieni caricato il salvaschermo
+      help: La dashboard del salvaschermo resta aperta in background tra un salvaschermo e l'altro
     saver_view:
       _: Vista del salvaschermo
       help: Vista della dashboard del salvaschermo da aprire; vuoto apre la prima
-    scale:
-      _: Scala di rendering
-      help: Zoom della pagina dashboard di Home Assistant, dal 50 al 100 percento
     sidebar:
       _: Barra laterale
       help: La barra laterale di Home Assistant accanto alla dashboard
@@ -2822,14 +2816,14 @@ stremio:
     movie: Film
     series: Serie
     tv: TV
-  left: 'Altri {{.N}} esclusi perché questo display non può riprodurli (4K, HDR, DTS o torrent)'
   loading: Lettura dei tuoi add-on…
   noaddons: Aggiungi un add-on Stremio nelle Impostazioni
   noepisodes: Nessun episodio elencato
   norows: I tuoi add-on non hanno cataloghi; aggiungi Cinemeta per film e serie
   nostreamaddon: Nessuno dei tuoi add-on fornisce stream per questo; aggiungi un add-on di stream nelle Impostazioni
-  nostreams: Nessuno stream riproducibile su questo display
+  nostreams: Nessuno stream trovato
   nothing: Nessun risultato
+  unplayable: Nessuno stream riproducibile
   play: Riproduci
   resume: 'Riprendi da {{.At}}'
   row: '{{.Name}} · {{.Kind}}'
@@ -2849,7 +2843,6 @@ stremio:
     unreachable: Add-on non raggiungibili
   streams: Stream
   unreachable: Impossibile raggiungere i tuoi add-on
-  unread: 'Impossibile leggere {{.Names}}, quindi da lì non sono arrivati stream'
   watched: 'Visto fino a {{.At}}'
 style:
   eink: E-ink

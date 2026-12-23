@@ -56,7 +56,7 @@ func (a *App) titlePage(w *gogui.Window) gogui.View {
 			views = append(views,
 				widgets.Spinner(int(widgets.PageWidth(w)), int(style.Reach()*2)))
 		case err != nil:
-			views = append(views, note(say.T("stremio.unreachable")))
+			views = append(views, a.failed())
 		case len(m.Videos) == 0:
 			views = append(views, note(say.T("stremio.noepisodes")))
 		default:
@@ -70,7 +70,7 @@ func (a *App) titlePage(w *gogui.Window) gogui.View {
 			}
 		}
 	}
-	return a.spinning(w, a.scroll("stremio-title-"+it.ID, views))
+	return a.spinning(w, a.scroll("stremio-title-"+it.ID, views, nil))
 }
 
 func (a *App) chosenSeason(seasons []int) int {
@@ -167,7 +167,6 @@ func (a *App) top(w *gogui.Window, picture, glyph string, about []gogui.View) go
 	})
 }
 
-// day keeps the date of an ISO time.
 func day(released string) string {
 	if len(released) >= 10 && released[4] == '-' {
 		return released[:10]
@@ -194,7 +193,6 @@ func firstOf(options ...string) string {
 	return ""
 }
 
-// clock writes a place in a video as 1:02:03 or 2:03.
 func clock(d time.Duration) string {
 	sec := int(d / time.Second)
 	h, m, s := sec/3600, sec/60%60, sec%60

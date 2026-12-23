@@ -12,7 +12,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
-// Stremio's brand purple.
 var stremioPurple = gogui.RGB(0x7b, 0x5b, 0xf5)
 
 func mark() gogui.View {
@@ -21,7 +20,6 @@ func mark() gogui.View {
 	return gogui.Label(icons.Glyph(icons.Named("mdi:movie-roll")), st)
 }
 
-// signing shows the code to type on a phone while a sign-in waits for it.
 func (a *App) signing(w *gogui.Window) gogui.View {
 	s := a.o.Stremio
 	code, asking, problem := s.Code()

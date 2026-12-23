@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/ygelfand/libcountertop/pkg/fetch"
 )
 
 var (
@@ -20,30 +22,19 @@ var (
 	ErrNotFound  = errors.New("stremio: the addon has nothing for this")
 )
 
-// Agent is the User-Agent sent to addons and stream hosts. Some addons sit behind a web
-// firewall that turns away the Go library's own name.
-const Agent = "Mozilla/5.0 (Linux; Android 8.1.0) AppleWebKit/537.36 (KHTML, like Gecko) " +
-	"Chrome/120.0 Safari/537.36 LANovo-Stremio"
-
 const (
 	replyMost  = 8 << 20
 	askingTime = 15 * time.Second
 )
 
-// Client asks addons over HTTP.
 type Client struct {
-	HTTP *http.Client
-	// Agent is sent as the User-Agent; empty sends the package's Agent.
-	Agent string
-	// LinkURL and AccountURL are Stremio's sign-in and account services; empty uses LinkAPI
-	// and AccountAPI.
+	HTTP                *http.Client
+	Agent               string
 	LinkURL, AccountURL string
 }
 
-// Pair is one catalog extra, sent in the order given.
 type Pair struct{ Name, Value string }
 
-// Manifest reads an addon's manifest.
 func (c Client) Manifest(ctx context.Context, address string) (Addon, error) {
 	base, err := Base(address)
 	if err != nil {
@@ -59,8 +50,6 @@ func (c Client) Manifest(ctx context.Context, address string) (Addon, error) {
 	return Addon{Base: base, Manifest: m}, nil
 }
 
-// Catalog asks for one page of a catalog: skip counts the items already shown, search is empty
-// for a plain feed.
 func (c Client) Catalog(
 	ctx context.Context,
 	a Addon,
@@ -71,14 +60,11 @@ func (c Client) Catalog(
 	return c.Page(ctx, a, cat, Page{Skip: skip, Search: search})
 }
 
-// Page is which part of a catalog to ask for: Skip counts the items already shown, and Search
-// and Genre narrow it when set.
 type Page struct {
 	Skip          int
 	Search, Genre string
 }
 
-// Page asks for one page of a catalog.
 func (c Client) Page(ctx context.Context, a Addon, cat Catalog, pg Page) ([]Preview, error) {
 	skip, search := pg.Skip, pg.Search
 	var extra []Pair
@@ -109,7 +95,6 @@ func (c Client) Page(ctx context.Context, a Addon, cat Catalog, pg Page) ([]Prev
 	return out, nil
 }
 
-// Meta asks an addon for one item's metadata.
 func (c Client) Meta(ctx context.Context, a Addon, kind, id string) (Meta, error) {
 	var r struct {
 		Meta *Meta `json:"meta"`
@@ -123,7 +108,6 @@ func (c Client) Meta(ctx context.Context, a Addon, kind, id string) (Meta, error
 	return *r.Meta, nil
 }
 
-// Streams asks one addon for a video's streams.
 func (c Client) Streams(ctx context.Context, a Addon, kind, id string) ([]Stream, error) {
 	var r struct {
 		Streams []Stream `json:"streams"`
@@ -134,15 +118,12 @@ func (c Client) Streams(ctx context.Context, a Addon, kind, id string) ([]Stream
 	return r.Streams, nil
 }
 
-// Found is what one addon answered for a video.
 type Found struct {
 	Addon   Addon
 	Streams []Stream
 	Err     error
 }
 
-// AllStreams asks every addon that serves streams for the video at once, each for at most wait,
-// and keeps their answers in the addons' order, failures included.
 func (c Client) AllStreams(
 	ctx context.Context,
 	addons []Addon,
@@ -172,7 +153,6 @@ func (c Client) AllStreams(
 	return out
 }
 
-// Subtitles asks one addon for subtitles. size and file help it match the video, and may be empty.
 func (c Client) Subtitles(
 	ctx context.Context,
 	a Addon,
@@ -218,8 +198,6 @@ func (a Addon) address(resource, kind, id string, extra []Pair) string {
 	return b.String()
 }
 
-// component escapes like JavaScript's encodeURIComponent, which is what addons decode: spaces
-// are %20, never +.
 func component(s string) string {
 	return strings.ReplaceAll(url.QueryEscape(s), "+", "%20")
 }
@@ -228,7 +206,6 @@ func (c Client) fetch(ctx context.Context, address string, out any) error {
 	return c.call(ctx, http.MethodGet, address, nil, out)
 }
 
-// call sends a request, with body as JSON when it isn't nil, and reads a JSON reply into out.
 func (c Client) call(ctx context.Context, method, address string, body any, out any) error {
 	var sent io.Reader
 	if body != nil {
@@ -246,18 +223,17 @@ func (c Client) call(ctx context.Context, method, address string, body any, out 
 		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Accept", "application/json")
-	agent := c.Agent
-	if agent == "" {
-		agent = Agent
+	// Torrentio answers Go's default User-Agent with a 403.
+	if c.Agent != "" {
+		req.Header.Set("User-Agent", c.Agent)
 	}
-	req.Header.Set("User-Agent", agent)
 	client := c.HTTP
 	if client == nil {
 		client = http.DefaultClient
 	}
 	res, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("stremio: %s: %w", Hide(address), scrub(err))
+		return fmt.Errorf("stremio: %s: %w", Hide(address), fetch.Bare(err))
 	}
 	defer res.Body.Close()
 	switch {
@@ -272,13 +248,4 @@ func (c Client) call(ctx context.Context, method, address string, body any, out 
 		return fmt.Errorf("stremio: %s: unreadable reply: %w", Hide(address), err)
 	}
 	return nil
-}
-
-// scrub drops the address from a transport error, since an addon's path can carry a key.
-func scrub(err error) error {
-	var u *url.Error
-	if errors.As(err, &u) {
-		return u.Err
-	}
-	return err
 }
