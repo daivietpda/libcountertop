@@ -206,6 +206,7 @@ var Shared = Coverage{
 		"Mealie.Server":             "mealie.server",
 		"Mealie.Token":              "mealie.token",
 		"Jellyfin.Server":           "jellyfin.server",
+		"IPTV.Playlist":             "iptv.playlist",
 		"IPTV.Server":               "iptv.server",
 		"IPTV.Username":             "iptv.username",
 		"IPTV.Password":             "iptv.password",

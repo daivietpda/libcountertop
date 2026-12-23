@@ -179,10 +179,16 @@ func (c *Client) categories(ctx context.Context, action string) ([]Category, err
 }
 
 func (c *Client) MovieCategories(ctx context.Context) ([]Category, error) {
+	if c.list != nil {
+		return nil, nil
+	}
 	return c.categories(ctx, "get_vod_categories")
 }
 
 func (c *Client) ShowCategories(ctx context.Context) ([]Category, error) {
+	if c.list != nil {
+		return nil, nil
+	}
 	return c.categories(ctx, "get_series_categories")
 }
 

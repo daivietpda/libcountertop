@@ -1840,7 +1840,7 @@ iptv:
   play: Afspelen
   season: 'Seizoen {{.N}}'
   series: Series
-  noaccount: Vul je IPTV-server, gebruikersnaam en wachtwoord in bij Instellingen
+  noaccount: Vul het adres van een zenderlijst of je IPTV-server, gebruikersnaam en wachtwoord in bij Instellingen
   noguide: Geen gids
   favorites: Favorieten
   more: '{{.N}} meer'
@@ -1856,6 +1856,9 @@ iptv:
     password:
       _: Wachtwoord
       help: Wachtwoord van je IPTV-account
+    playlist:
+      _: Zenderlijst
+      help: Adres van een M3U-zenderlijst; indien ingevuld worden die zenders getoond in plaats van het account hieronder
     server:
       _: Server
       help: Adres van de Xtream Codes-server van je IPTV-aanbieder, bijvoorbeeld tv.example.com:8080; zonder schema wordt http aangenomen
@@ -1874,6 +1877,7 @@ iptv:
     refused: Account geweigerd
     unreachable: Server onbereikbaar
   unreachable: IPTV-server onbereikbaar
+  ungrouped: Overige zenders
 jellyfin:
   app: Jellyfin
   asking: Aanmeldcode ophalen…

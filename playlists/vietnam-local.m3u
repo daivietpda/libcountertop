@@ -1,0 +1,15 @@
+#EXTM3U
+#EXTINF:-1 tvg-chno="1" tvg-logo="https://i.ibb.co/MDhNH26J/cantho1-2025.png" group-title="Miền Tây",Cần Thơ 1
+https://live.canthotv.vn/live/tv/chunklist.m3u8
+#EXTINF:-1 tvg-chno="2" tvg-logo="https://i.ibb.co/JjVvkMsf/cantho2-2025.png" group-title="Miền Tây",Cần Thơ 2
+https://live.canthotv.vn/cs2/live.stream/playlist.m3u8
+#EXTINF:-1 tvg-chno="3" tvg-logo="https://i.ibb.co/d4G2PD9s/cantho3-2025.png" group-title="Miền Tây",Cần Thơ 3
+https://live.canthotv.vn/cs3/tv/chunklist.m3u8
+#EXTINF:-1 tvg-chno="4" group-title="Miền Tây",Cà Mau
+https://tv.ctvcamau.vn/live/tv/tv.m3u8
+#EXTINF:-1 tvg-chno="5" tvg-logo="https://i.imgur.com/Sj7EjYT.png" group-title="Miền Bắc",Lạng Sơn
+https://stream.langsontv.vn/live/285c78da0c246524c90917842f8de03bd21/playlist.m3u8
+#EXTINF:-1 tvg-chno="6" tvg-logo="https://i.imgur.com/TLvrDHa.png" group-title="Miền Bắc",Lào Cai
+https://live.baolaocai.vn/channel2/stream.m3u8
+#EXTINF:-1 tvg-chno="7" tvg-logo="https://thainguyentv.vn/modules/frontend/themes/ptthtn/images/logo.png" group-title="Miền Bắc",Thái Nguyên
+https://streaming.thainguyentv.vn/hls/livestream.m3u8

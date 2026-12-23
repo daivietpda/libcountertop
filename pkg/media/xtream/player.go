@@ -50,10 +50,17 @@ func EpisodeKey(e Episode) string { return "episode:" + e.ID }
 
 func (p *Player) Play(c *Client, ch Channel) error {
 	url := c.LiveURL(ch.ID)
+	if url == "" {
+		return ErrNoChannel
+	}
+	kind := liveType
+	if c.list != nil {
+		kind = ""
+	}
 	return p.load(ChannelKey(ch), cast.Media{
 		ContentID:   url,
 		ContentURL:  url,
-		ContentType: liveType,
+		ContentType: kind,
 		StreamType:  "LIVE",
 		Live:        true,
 		Metadata:    titled(ch.Name, "", ch.Logo),

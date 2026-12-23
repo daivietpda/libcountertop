@@ -1,4 +1,4 @@
-// Package iptvapp is the IPTV app: live channels, movies and series from an Xtream Codes server.
+// Package iptvapp is the IPTV app: live channels, movies and series from an Xtream Codes server, or the channels of an M3U playlist.
 package iptvapp
 
 import (
@@ -91,6 +91,10 @@ func (a *App) App() apps.App {
 
 func (a *App) open() {
 	a.o.IPTV.Open()
+	if a.o.IPTV.LiveOnly() {
+		a.o.Shell.Push(a.live)
+		return
+	}
 	a.o.Shell.Push(a.home)
 }
 

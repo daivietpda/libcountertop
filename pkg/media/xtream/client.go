@@ -25,6 +25,7 @@ type Client struct {
 	username string
 	password string
 	http     *http.Client
+	list     *playlist
 }
 
 func NewClient(server, username, password string, h *http.Client) (*Client, error) {
@@ -109,6 +110,9 @@ func redact(err error, secret string) error {
 }
 
 func (c *Client) SignIn(ctx context.Context) (Account, error) {
+	if c.list != nil {
+		return Account{}, c.refresh(ctx)
+	}
 	var a account
 	if err := c.ask(ctx, "", nil, &a); err != nil {
 		return Account{}, err
@@ -131,10 +135,16 @@ func (c *Client) SignIn(ctx context.Context) (Account, error) {
 }
 
 func (c *Client) LiveCategories(ctx context.Context) ([]Category, error) {
+	if c.list != nil {
+		return c.listedCategories(ctx)
+	}
 	return c.categories(ctx, "get_live_categories")
 }
 
 func (c *Client) LiveChannels(ctx context.Context, category string) ([]Channel, error) {
+	if c.list != nil {
+		return c.listed(ctx, category)
+	}
 	var got []channel
 	if err := c.ask(ctx, "get_live_streams", inCategory(category), &got); err != nil {
 		return nil, err
@@ -158,6 +168,9 @@ func (c *Client) LiveChannels(ctx context.Context, category string) ([]Channel, 
 }
 
 func (c *Client) Guide(ctx context.Context, channel int64, most int) ([]Programme, error) {
+	if c.list != nil {
+		return nil, nil
+	}
 	extra := url.Values{"stream_id": {strconv.FormatInt(channel, 10)}}
 	if most > 0 {
 		extra.Set("limit", strconv.Itoa(most))
@@ -184,6 +197,9 @@ func (c *Client) Guide(ctx context.Context, channel int64, most int) ([]Programm
 }
 
 func (c *Client) LiveURL(channel int64) string {
+	if c.list != nil {
+		return c.list.stream(channel)
+	}
 	return fmt.Sprintf("%s/live/%s/%s/%d.m3u8",
 		c.base, url.PathEscape(c.username), url.PathEscape(c.password), channel)
 }

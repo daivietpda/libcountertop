@@ -273,7 +273,7 @@ func (s *Service) Retry() {
 func (s *Service) connect(c schema.IPTV, generation int) {
 	ctx, cancel := context.WithTimeout(context.Background(), callTime)
 	defer cancel()
-	client, err := NewClient(c.Server, c.Username, c.Password, s.o.HTTP)
+	client, err := dial(c, s.o.HTTP)
 	var a Account
 	if err == nil {
 		a, err = client.SignIn(ctx)
@@ -300,6 +300,15 @@ func (s *Service) connect(c schema.IPTV, generation int) {
 	}
 	s.redraw()
 }
+
+func dial(c schema.IPTV, h *http.Client) (*Client, error) {
+	if c.Playlist != "" {
+		return NewPlaylistClient(c.Playlist, h)
+	}
+	return NewClient(c.Server, c.Username, c.Password, h)
+}
+
+func (s *Service) LiveOnly() bool { return s.o.Settings.Read().Playlist != "" }
 
 func (s *Service) Categories() ([]Category, bool, error) {
 	return load(s, func() *shelf[Category] { return s.categories },
