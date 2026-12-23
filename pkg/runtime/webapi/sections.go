@@ -47,6 +47,7 @@ var sections = []section{
 
 	{"settings.features", tierApplications, []string{
 		"youtube", "tv", "calendar", "todo", "mealie", "jellyfin", "twitch", "iptv",
+		"stremio",
 	}},
 }
 

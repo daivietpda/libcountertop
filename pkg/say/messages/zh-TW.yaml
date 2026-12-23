@@ -1332,6 +1332,9 @@ features:
   speaker:
     _: 藍牙喇叭
     hint: 從手機透過藍牙播放
+  stremio:
+    _: Stremio
+    hint: 電影與影集的附加元件
   title: 已連線的服務
   twitch:
     _: Twitch
@@ -2780,6 +2783,51 @@ stream:
   main: 主要
   media: 媒體
   voice: 語音
+stremio:
+  addons: 附加元件
+  app: Stremio
+  broken: '{{.N}} 個附加元件無法讀取'
+  empty: 您的附加元件在這裡沒有內容
+  episode: '第 {{.N}} 集'
+  failed: '{{.N}} 個附加元件沒有回應'
+  finding: 正在向您的附加元件尋找串流…
+  fromstart: '從頭開始'
+  group:
+    stremio: Stremio
+  kind:
+    channel: 頻道
+    movie: 電影
+    series: 影集
+    tv: 電視
+  left: '另有 {{.N}} 個串流因這台顯示器無法播放而略過（4K、HDR、DTS 或種子）'
+  loading: 正在讀取您的附加元件…
+  noaddons: 請在設定中新增 Stremio 附加元件
+  noepisodes: 沒有列出集數
+  norows: 您的附加元件沒有目錄；新增 Cinemeta 以取得電影與影集
+  nostreamaddon: 您的附加元件都沒有提供此項目的串流；請在設定中新增串流附加元件
+  nostreams: 沒有這台顯示器能播放的串流
+  nothing: 找不到結果
+  play: 播放
+  resume: '從 {{.At}} 繼續'
+  row: '{{.Name}} · {{.Kind}}'
+  search: 搜尋電影與影集
+  season: '第 {{.N}} 季'
+  setting:
+    addons:
+      _: 附加元件
+      help: Stremio 附加元件的 manifest 位址，每行一個，依詢問順序排列；Cinemeta 提供目錄，串流附加元件提供可播放的內容
+  specials: 特別篇
+  starting: 正在開始…
+  status:
+    _: 狀態
+    loading: 正在讀取附加元件…
+    noaddons: 尚未設定附加元件
+    ready: 就緒
+    unreachable: 無法連線至附加元件
+  streams: 串流
+  unreachable: 無法連線至您的附加元件
+  unread: '無法讀取 {{.Names}}，因此沒有來自它的串流'
+  watched: '已看到 {{.At}}'
 style:
   eink: 電子墨水
   glass: 玻璃

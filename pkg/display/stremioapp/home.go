@@ -1,0 +1,197 @@
+package stremioapp
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	gogui "github.com/go-gui-org/go-gui/gui"
+
+	"github.com/ygelfand/libcountertop/pkg/display/style"
+	"github.com/ygelfand/libcountertop/pkg/display/widgets"
+	"github.com/ygelfand/libcountertop/pkg/media/stremio"
+	"github.com/ygelfand/libcountertop/pkg/say"
+)
+
+func (a *App) homePage(w *gogui.Window) gogui.View {
+	a.mu.Lock()
+	typed, query := a.typed, a.query
+	a.mu.Unlock()
+	field := a.o.UI.Search(gogui.InputCfg{
+		ID:          "stremio-search",
+		Text:        typed,
+		Placeholder: say.T("stremio.search"),
+		Sizing:      gogui.FillFit,
+		OnTextChanged: func(text string, e gogui.EventCtx) {
+			a.typing(text)
+			e.Window.InvalidateLayout()
+		},
+	}, a.commit)
+	var body gogui.View
+	if query != "" {
+		body = a.found(w, query)
+	} else {
+		body = a.rows(w)
+	}
+	return a.spinning(w, field, body)
+}
+
+func (a *App) rows(w *gogui.Window) gogui.View {
+	rows := a.o.Stremio.Rows()
+	if len(rows) == 0 {
+		return note(say.T("stremio.norows"))
+	}
+	views := make([]gogui.View, 0, len(rows))
+	for i, r := range rows {
+		items, loaded, err := a.o.Stremio.Row(r)
+		if loaded && (err != nil || len(items) == 0) {
+			continue
+		}
+		views = append(views, a.row(w, "stremio-row-"+strconv.Itoa(i), title(r), items, loaded))
+	}
+	if len(views) == 0 {
+		return note(say.T("stremio.empty"))
+	}
+	return a.scroll("stremio-home", views)
+}
+
+func (a *App) found(w *gogui.Window, query string) gogui.View {
+	hits, loaded, _ := a.o.Stremio.Search(query)
+	switch {
+	case !loaded:
+		return widgets.Spinner(int(widgets.PageWidth(w)), int(style.Reach()*cardUnits*tall))
+	case len(hits) == 0:
+		return note(say.T("stremio.nothing"))
+	}
+	views := make([]gogui.View, 0, len(hits))
+	for i, h := range hits {
+		views = append(views, a.row(w, "stremio-found-"+strconv.Itoa(i), title(h.Row), h.Items,
+			true))
+	}
+	return a.scroll("stremio-results", views)
+}
+
+// title names a row by its catalog and what it holds, as several addons call their rows
+// "Popular".
+func title(r stremio.Row) string {
+	name := r.Catalog.Name
+	if name == "" {
+		name = r.Catalog.ID
+	}
+	switch t := r.Catalog.Type; t {
+	case "movie", "series", "channel", "tv":
+		return say.F(
+			"stremio.row",
+			map[string]any{"Name": name, "Kind": say.T("stremio.kind." + t)},
+		)
+	}
+	return name
+}
+
+func (a *App) row(
+	w *gogui.Window,
+	id, heading string,
+	items []stremio.Preview,
+	loaded bool,
+) gogui.View {
+	side := style.Reach() * cardUnits
+	head := gogui.CurrentTheme().Cfg.TextStyleDef
+	head.Size *= 1.2
+	var line gogui.View
+	if !loaded {
+		line = widgets.Spinner(int(widgets.PageWidth(w)), int(side*tall))
+	} else {
+		cards := make([]gogui.View, 0, len(items))
+		for i, it := range items {
+			cards = append(cards, a.card(w, id+"-"+strconv.Itoa(i), it, side))
+		}
+		bar := gogui.CurrentTheme().ScrollbarStyle
+		line = gogui.Row(gogui.ContainerCfg{
+			ID: id, Sizing: gogui.FillFit, Spacing: gogui.SpacingMedium,
+			Padding:    gogui.NewPadding(0, 0, bar.Size+2*bar.GapEdge, 0),
+			Scrollable: true, ScrollMode: gogui.ScrollHorizontalOnly, Clip: true,
+			OnGesture: a.o.UI.HoldStill, Content: cards,
+		})
+	}
+	return gogui.Column(gogui.ContainerCfg{
+		Sizing: gogui.FillFit, Padding: gogui.NoPadding, Spacing: gogui.SpacingSmall,
+		Content: []gogui.View{gogui.Label(heading, head), line},
+	})
+}
+
+func (a *App) card(w *gogui.Window, id string, it stremio.Preview, side float32) gogui.View {
+	h := side * tall
+	switch it.PosterShape {
+	case "landscape":
+		h = side * wide
+	case "square":
+		h = side
+	}
+	body := gogui.CurrentTheme().Cfg.TextStyleDef
+	quiet := widgets.Secondary()
+	lines := []gogui.View{
+		a.poster(it.Poster, glyph(it.Type), side, h),
+		gogui.Label(widgets.Ellipsize(w, it.Name, body, side), body),
+	}
+	if facts := joined(it.ReleaseInfo.String(), rating(it.Rating.String())); facts != "" {
+		lines = append(lines, gogui.Label(widgets.Ellipsize(w, facts, quiet, side), quiet))
+	}
+	return a.o.UI.Toolkit.Pressable(gogui.Column, gogui.ContainerCfg{
+		ID: id, Width: side, Sizing: gogui.FixedFit, Padding: gogui.NoPadding,
+		Spacing: gogui.SpacingSmall, Radius: gogui.RadiusMedium, Content: lines,
+	}, func(e gogui.EventCtx) {
+		a.show(it)
+		e.Consume()
+	})
+}
+
+func glyph(t string) string {
+	if t == "series" {
+		return "mdi:filmstrip-box-multiple"
+	}
+	return "mdi:movie-open"
+}
+
+func rating(r string) string {
+	if r == "" || r == "0" {
+		return ""
+	}
+	return "★ " + r
+}
+
+func (a *App) show(it stremio.Preview) {
+	a.mu.Lock()
+	a.item, a.season, a.video = it, -1, nil
+	a.mu.Unlock()
+	a.o.Shell.Push(a.title)
+}
+
+func (a *App) current() stremio.Preview {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.item
+}
+
+func (a *App) typing(text string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.typed = text
+	if a.pause != nil {
+		a.pause.Stop()
+	}
+	a.pause = time.AfterFunc(typePause, a.commit)
+}
+
+func (a *App) commit() {
+	a.mu.Lock()
+	if a.pause != nil {
+		a.pause.Stop()
+	}
+	typed := strings.TrimSpace(a.typed)
+	changed := a.query != typed
+	a.query = typed
+	a.mu.Unlock()
+	if changed {
+		a.redraw()
+	}
+}

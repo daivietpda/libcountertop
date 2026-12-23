@@ -1332,6 +1332,9 @@ features:
   speaker:
     _: Bluetooth speaker
     hint: Play from a phone over Bluetooth
+  stremio:
+    _: Stremio
+    hint: Addons for movies and series
   title: Connected services
   twitch:
     _: Twitch
@@ -2780,6 +2783,51 @@ stream:
   main: Main
   media: Media
   voice: Voice
+stremio:
+  addons: Addons
+  app: Stremio
+  broken: '{{.N}} addons could not be read'
+  empty: Your addons have nothing to show here
+  episode: 'Episode {{.N}}'
+  failed: '{{.N}} addons did not answer'
+  finding: Asking your addons for streams…
+  fromstart: 'From the start'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Channels
+    movie: Movies
+    series: Series
+    tv: TV
+  left: '{{.N}} more left out that this display can''t play (4K, HDR, DTS or torrents)'
+  loading: Reading your addons…
+  noaddons: Add a Stremio addon in Settings
+  noepisodes: No episodes listed
+  norows: Your addons have no catalogs; add Cinemeta for movies and series
+  nostreamaddon: None of your addons gives streams for this; add a stream addon in Settings
+  nostreams: No stream this display can play
+  nothing: Nothing found
+  play: Play
+  resume: 'Resume from {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Search movies and series
+  season: 'Season {{.N}}'
+  setting:
+    addons:
+      _: Addons
+      help: Manifest addresses of your Stremio addons, one per line, in the order to ask them; Cinemeta gives catalogs, a stream addon gives something to play
+  specials: Specials
+  starting: starting…
+  status:
+    _: Status
+    loading: Reading addons…
+    noaddons: No addons set
+    ready: Ready
+    unreachable: Can't reach the addons
+  streams: Streams
+  unreachable: Can't reach your addons
+  unread: 'Couldn''t read {{.Names}}, so no streams came from them'
+  watched: 'Watched to {{.At}}'
 style:
   eink: E-ink
   glass: Glass

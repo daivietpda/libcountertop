@@ -1326,6 +1326,9 @@ features:
   speaker:
     _: Loa Bluetooth
     hint: Phát từ điện thoại qua Bluetooth
+  stremio:
+    _: Stremio
+    hint: Addon cho phim lẻ và phim bộ
   title: Dịch vụ kết nối
   twitch:
     _: Twitch
@@ -2767,6 +2770,51 @@ stream:
   main: Chính
   media: Media
   voice: Giọng nói
+stremio:
+  addons: Addon
+  app: Stremio
+  broken: 'Không đọc được {{.N}} addon'
+  empty: Các addon chưa có gì để hiện ở đây
+  episode: 'Tập {{.N}}'
+  failed: '{{.N}} addon không trả lời'
+  finding: Đang hỏi các addon để tìm stream…
+  fromstart: 'Từ đầu'
+  group:
+    stremio: Stremio
+  kind:
+    channel: Kênh
+    movie: Phim lẻ
+    series: Phim bộ
+    tv: TV
+  left: 'Còn {{.N}} stream bị bỏ qua vì máy này không phát được (4K, HDR, DTS hoặc torrent)'
+  loading: Đang đọc các addon…
+  noaddons: Hãy thêm addon Stremio trong Cài đặt
+  noepisodes: Chưa có danh sách tập
+  norows: Các addon không có catalog nào; hãy thêm Cinemeta để có phim lẻ và phim bộ
+  nostreamaddon: Chưa có addon nào cho stream của mục này; hãy thêm addon stream trong Cài đặt
+  nostreams: Không có stream nào máy này phát được
+  nothing: Không tìm thấy gì
+  play: Phát
+  resume: 'Phát tiếp từ {{.At}}'
+  row: '{{.Name}} · {{.Kind}}'
+  search: Tìm phim lẻ và phim bộ
+  season: 'Mùa {{.N}}'
+  setting:
+    addons:
+      _: Addon
+      help: Địa chỉ manifest của các addon Stremio, mỗi dòng một địa chỉ, theo thứ tự muốn hỏi; Cinemeta cho catalog, addon stream cho nội dung để phát
+  specials: Tập đặc biệt
+  starting: đang mở…
+  status:
+    _: Trạng thái
+    loading: Đang đọc addon…
+    noaddons: Chưa có addon
+    ready: Sẵn sàng
+    unreachable: Không kết nối được addon
+  streams: Stream
+  unreachable: Không kết nối được các addon
+  unread: 'Không đọc được {{.Names}} nên không có stream từ đó'
+  watched: 'Đã xem đến {{.At}}'
 style:
   eink: E-ink
   glass: Kính

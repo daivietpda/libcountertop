@@ -1,0 +1,248 @@
+package stremio
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+var (
+	ErrNoAddress = errors.New("stremio: no addon address")
+	ErrNotFound  = errors.New("stremio: the addon has nothing for this")
+)
+
+// Agent is the User-Agent sent to addons and stream hosts. Some addons sit behind a web
+// firewall that turns away the Go library's own name.
+const Agent = "Mozilla/5.0 (Linux; Android 8.1.0) AppleWebKit/537.36 (KHTML, like Gecko) " +
+	"Chrome/120.0 Safari/537.36 LANovo-Stremio"
+
+const (
+	replyMost  = 8 << 20
+	askingTime = 15 * time.Second
+)
+
+// Client asks addons over HTTP.
+type Client struct {
+	HTTP *http.Client
+	// Agent is sent as the User-Agent; empty sends the package's Agent.
+	Agent string
+}
+
+// Pair is one catalog extra, sent in the order given.
+type Pair struct{ Name, Value string }
+
+// Manifest reads an addon's manifest.
+func (c Client) Manifest(ctx context.Context, address string) (Addon, error) {
+	base, err := Base(address)
+	if err != nil {
+		return Addon{}, err
+	}
+	var m Manifest
+	if err := c.fetch(ctx, base+manifestFile, &m); err != nil {
+		return Addon{}, err
+	}
+	if m.ID == "" || len(m.Resources) == 0 {
+		return Addon{}, fmt.Errorf("stremio: %s: not an addon manifest", Hide(base))
+	}
+	return Addon{Base: base, Manifest: m}, nil
+}
+
+// Catalog asks for one page of a catalog: skip counts the items already shown, search is empty
+// for a plain feed.
+func (c Client) Catalog(
+	ctx context.Context,
+	a Addon,
+	cat Catalog,
+	skip int,
+	search string,
+) ([]Preview, error) {
+	var extra []Pair
+	if search != "" {
+		extra = append(extra, Pair{"search", search})
+	}
+	if skip > 0 {
+		extra = append(extra, Pair{"skip", strconv.Itoa(skip)})
+	}
+	var r struct {
+		Metas []Preview `json:"metas"`
+	}
+	if err := c.fetch(ctx, a.address(ResourceCatalog, cat.Type, cat.ID, extra), &r); err != nil {
+		return nil, err
+	}
+	out := r.Metas[:0]
+	for _, m := range r.Metas {
+		if m.ID != "" && m.Name != "" {
+			if m.Type == "" {
+				m.Type = cat.Type
+			}
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
+// Meta asks an addon for one item's metadata.
+func (c Client) Meta(ctx context.Context, a Addon, kind, id string) (Meta, error) {
+	var r struct {
+		Meta *Meta `json:"meta"`
+	}
+	if err := c.fetch(ctx, a.address(ResourceMeta, kind, id, nil), &r); err != nil {
+		return Meta{}, err
+	}
+	if r.Meta == nil || r.Meta.ID == "" {
+		return Meta{}, ErrNotFound
+	}
+	return *r.Meta, nil
+}
+
+// Streams asks one addon for a video's streams.
+func (c Client) Streams(ctx context.Context, a Addon, kind, id string) ([]Stream, error) {
+	var r struct {
+		Streams []Stream `json:"streams"`
+	}
+	if err := c.fetch(ctx, a.address(ResourceStream, kind, id, nil), &r); err != nil {
+		return nil, err
+	}
+	return r.Streams, nil
+}
+
+// Found is what one addon answered for a video.
+type Found struct {
+	Addon   Addon
+	Streams []Stream
+	Err     error
+}
+
+// AllStreams asks every addon that serves streams for the video at once, each for at most wait,
+// and keeps their answers in the addons' order, failures included.
+func (c Client) AllStreams(
+	ctx context.Context,
+	addons []Addon,
+	kind, id string,
+	wait time.Duration,
+) []Found {
+	if wait <= 0 {
+		wait = askingTime
+	}
+	var asked []Addon
+	for _, a := range addons {
+		if a.Serves(ResourceStream, kind, id) {
+			asked = append(asked, a)
+		}
+	}
+	out := make([]Found, len(asked))
+	var wg sync.WaitGroup
+	for i, a := range asked {
+		wg.Go(func() {
+			ctx, cancel := context.WithTimeout(ctx, wait)
+			defer cancel()
+			s, err := c.Streams(ctx, a, kind, id)
+			out[i] = Found{Addon: a, Streams: s, Err: err}
+		})
+	}
+	wg.Wait()
+	return out
+}
+
+// Subtitles asks one addon for subtitles. size and file help it match the video, and may be empty.
+func (c Client) Subtitles(
+	ctx context.Context,
+	a Addon,
+	kind, id string,
+	size int64,
+	file string,
+) ([]Subtitle, error) {
+	var extra []Pair
+	if size > 0 {
+		extra = append(extra, Pair{"videoSize", strconv.FormatInt(size, 10)})
+	}
+	if file != "" {
+		extra = append(extra, Pair{"filename", file})
+	}
+	var r struct {
+		Subtitles []Subtitle `json:"subtitles"`
+	}
+	if err := c.fetch(ctx, a.address(ResourceSubtitles, kind, id, extra), &r); err != nil {
+		return nil, err
+	}
+	return r.Subtitles, nil
+}
+
+func (a Addon) address(resource, kind, id string, extra []Pair) string {
+	var b strings.Builder
+	b.WriteString(a.Base)
+	for _, part := range []string{resource, kind, id} {
+		b.WriteByte('/')
+		b.WriteString(url.PathEscape(part))
+	}
+	if len(extra) > 0 {
+		b.WriteByte('/')
+		for i, p := range extra {
+			if i > 0 {
+				b.WriteByte('&')
+			}
+			b.WriteString(component(p.Name))
+			b.WriteByte('=')
+			b.WriteString(component(p.Value))
+		}
+	}
+	b.WriteString(".json")
+	return b.String()
+}
+
+// component escapes like JavaScript's encodeURIComponent, which is what addons decode: spaces
+// are %20, never +.
+func component(s string) string {
+	return strings.ReplaceAll(url.QueryEscape(s), "+", "%20")
+}
+
+func (c Client) fetch(ctx context.Context, address string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Accept", "application/json")
+	agent := c.Agent
+	if agent == "" {
+		agent = Agent
+	}
+	req.Header.Set("User-Agent", agent)
+	client := c.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("stremio: %s: %w", Hide(address), scrub(err))
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == http.StatusNotFound:
+		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, replyMost))
+		return ErrNotFound
+	case res.StatusCode >= 300:
+		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, replyMost))
+		return fmt.Errorf("stremio: %s: HTTP %d", Hide(address), res.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, replyMost)).Decode(out); err != nil {
+		return fmt.Errorf("stremio: %s: unreadable reply: %w", Hide(address), err)
+	}
+	return nil
+}
+
+// scrub drops the address from a transport error, since an addon's path can carry a key.
+func scrub(err error) error {
+	var u *url.Error
+	if errors.As(err, &u) {
+		return u.Err
+	}
+	return err
+}
