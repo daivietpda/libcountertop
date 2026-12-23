@@ -1,6 +1,7 @@
 package firmwareview
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"image"
@@ -452,10 +453,11 @@ type feed struct {
 	redraw func()
 	wake   func()
 
-	cur, prev, rgba, old []byte
-	w, h                 int
-	seq, turns, woke     uint32
-	shown, moved         bool
+	drawing         firmware.Drawing
+	kept, rgba, old []byte
+	w, h            int
+	turns, woke     uint32
+	shown, moved    bool
 
 	on, fresh atomic.Bool
 }
@@ -503,36 +505,48 @@ func (f *feed) pull() bool {
 		f.woke = n
 		f.wake()
 	}
-	if f.shown && f.frame.Seq() == f.seq {
+	if f.shown && f.frame.Seq() == f.drawing.Seq {
 		return false
 	}
-	w, h := f.frame.Size()
-	n := w * h * 2
-	if n == 0 {
+	if !f.frame.Read(&f.drawing, !f.shown) {
 		return false
 	}
+	return f.apply(&f.drawing)
+}
+
+func (f *feed) apply(d *firmware.Drawing) bool {
+	w, h := d.Width, d.Height
 	if w != f.w || h != f.h {
-		f.cur, f.prev, f.rgba = make([]byte, n), make([]byte, n), make([]byte, w*h*4)
+		f.kept, f.rgba = make([]byte, w*h*2), make([]byte, w*h*4)
 		f.w, f.h, f.shown = w, h, false
 	}
-	seq, ok := f.frame.Copy(f.cur)
-	if !ok {
-		return false
+	changed := false
+	pixels := d.Pixels
+	for _, r := range d.Areas {
+		n := r.Dx() * r.Dy() * 2
+		if f.keep(r, pixels[:n]) || !f.shown {
+			toRGBA(f.rgba[:n*2], pixels[:n])
+			f.live.Write(w, h, r, f.rgba[:n*2])
+			changed = true
+		}
+		pixels = pixels[n:]
 	}
-	top, bottom := 0, h
-	if f.shown {
-		top, bottom = changedRows(f.prev, f.cur, w*2)
+	f.shown = f.shown || changed
+	return changed
+}
+
+func (f *feed) keep(r image.Rectangle, pixels []byte) bool {
+	changed := false
+	row := r.Dx() * 2
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		at := (y*f.w + r.Min.X) * 2
+		was, now := f.kept[at:at+row], pixels[(y-r.Min.Y)*row:][:row]
+		if !bytes.Equal(was, now) {
+			copy(was, now)
+			changed = true
+		}
 	}
-	f.seq = seq
-	f.cur, f.prev = f.prev, f.cur
-	if top >= bottom {
-		return false
-	}
-	rows := f.rgba[:(bottom-top)*w*4]
-	toRGBA(rows, f.prev[top*w*2:bottom*w*2])
-	f.live.Write(w, h, image.Rect(0, top, w, bottom), rows)
-	f.shown = true
-	return true
+	return changed
 }
 
 func (f *feed) turned(t firmware.Turn) {
@@ -551,25 +565,12 @@ func (f *feed) turned(t firmware.Turn) {
 	row := area.Dx() * 4
 	for y := area.Min.Y; y < area.Max.Y; y++ {
 		i := (y*f.w + area.Min.X) * 2
-		toRGBA(f.old[(y-area.Min.Y)*row:(y-area.Min.Y+1)*row], f.prev[i:i+area.Dx()*2])
+		toRGBA(f.old[(y-area.Min.Y)*row:(y-area.Min.Y+1)*row], f.kept[i:i+area.Dx()*2])
 	}
 	f.motion.old.Write(f.w, f.h, area, f.old[:n])
 	p := f.old[:4]
 	ground := gogui.RGB(p[0], p[1], p[2])
 	f.motion.start(kind, t.Step, t.From, area, image.Pt(f.w, f.h), ground)
-}
-
-func changedRows(a, b []byte, stride int) (top, bottom int) {
-	rows := len(a) / stride
-	for top < rows && string(a[top*stride:(top+1)*stride]) == string(b[top*stride:(top+1)*stride]) {
-		top++
-	}
-	bottom = rows
-	for bottom > top &&
-		string(a[(bottom-1)*stride:bottom*stride]) == string(b[(bottom-1)*stride:bottom*stride]) {
-		bottom--
-	}
-	return top, bottom
 }
 
 func toRGBA(dst, rgb565 []byte) {

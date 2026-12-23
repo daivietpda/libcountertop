@@ -2,13 +2,17 @@ package gogui
 
 import (
 	"image"
+	"slices"
 	"sync"
 	"unsafe"
 
 	"github.com/ygelfand/libcountertop/pkg/display/graphicbuffer"
 )
 
-const livePrefix = "mem:live:"
+const (
+	livePrefix = "mem:live:"
+	maxDirty   = 32
+)
 
 type GraphicSink interface {
 	Graphic(id uint32, g *graphicbuffer.Buffer) error
@@ -21,7 +25,7 @@ type Live struct {
 	mu      sync.Mutex
 	w, h    int
 	pix     []byte
-	dirty   image.Rectangle
+	dirty   []image.Rectangle
 	fresh   bool
 	graphic *graphicbuffer.Buffer
 }
@@ -65,7 +69,20 @@ func (l *Live) Write(w, h int, r image.Rectangle, rgba []byte) {
 		at := (y*w + r.Min.X) * 4
 		copy(l.pix[at:at+row], rgba[(y-r.Min.Y)*row:])
 	}
-	l.dirty = l.dirty.Union(r)
+	l.mark(r)
+}
+
+func (l *Live) mark(r image.Rectangle) {
+	if slices.ContainsFunc(l.dirty, r.In) {
+		return
+	}
+	if len(l.dirty) == maxDirty {
+		for _, d := range l.dirty {
+			r = r.Union(d)
+		}
+	}
+	l.dirty = slices.DeleteFunc(l.dirty, func(d image.Rectangle) bool { return d.In(r) })
+	l.dirty = append(l.dirty, r)
 }
 
 func (l *Live) WriteBGRA(w, h int, r image.Rectangle, bgra []byte, stride int) {
@@ -92,7 +109,7 @@ func (l *Live) WriteBGRA(w, h int, r image.Rectangle, bgra []byte, stride int) {
 			out[i] = 0xff000000 | v&0xff00 | v>>16&0xff | v&0xff<<16
 		}
 	}
-	l.dirty = l.dirty.Union(r)
+	l.mark(r)
 }
 
 func words(b []byte, n int) []uint32 {
@@ -105,28 +122,30 @@ func (l *Live) take(upload func(w, h int, r image.Rectangle, pix []byte) error) 
 	if l.w == 0 {
 		return
 	}
-	r := l.dirty
 	if l.fresh {
-		r = image.Rect(0, 0, l.w, l.h)
+		l.dirty = append(l.dirty[:0], image.Rect(0, 0, l.w, l.h))
 	}
-	if r.Empty() {
-		return
-	}
-	var pix []byte
-	if r.Dx() == l.w {
-		pix = l.pix[r.Min.Y*l.w*4 : r.Max.Y*l.w*4]
-	} else {
-		row := r.Dx() * 4
-		pix = make([]byte, row*r.Dy())
-		for y := r.Min.Y; y < r.Max.Y; y++ {
-			at := (y*l.w + r.Min.X) * 4
-			copy(pix[(y-r.Min.Y)*row:], l.pix[at:at+row])
+	for i, r := range l.dirty {
+		if upload(l.w, l.h, r, l.cut(r)) != nil {
+			l.dirty = slices.Delete(l.dirty, 0, i)
+			return
 		}
 	}
-	if upload(l.w, l.h, r, pix) == nil {
-		l.dirty = image.Rectangle{}
-		l.fresh = false
+	l.dirty = l.dirty[:0]
+	l.fresh = false
+}
+
+func (l *Live) cut(r image.Rectangle) []byte {
+	if r.Dx() == l.w {
+		return l.pix[r.Min.Y*l.w*4 : r.Max.Y*l.w*4]
 	}
+	row := r.Dx() * 4
+	pix := make([]byte, row*r.Dy())
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		at := (y*l.w + r.Min.X) * 4
+		copy(pix[(y-r.Min.Y)*row:], l.pix[at:at+row])
+	}
+	return pix
 }
 
 func (r *Renderer) graphicPicture(g *graphicbuffer.Buffer) picture {
