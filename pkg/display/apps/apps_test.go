@@ -242,6 +242,44 @@ func TestHiddenAppsAreLeftOutOfTheDockEvenWhenStarred(t *testing.T) {
 	}
 }
 
+func TestTheListAndDockFollowEveryChange(t *testing.T) {
+	a, _, _ := rig(t)
+	check := func(after string, list, dock []string) {
+		t.Helper()
+		if got := appIDs(a.List()); !slices.Equal(got, list) {
+			t.Errorf("after %s: list %v, want %v", after, got, list)
+		}
+		if got := labels(a.Dock()); !slices.Equal(got, dock) {
+			t.Errorf("after %s: dock %v, want %v", after, got, dock)
+		}
+	}
+	change := func(name, value string) {
+		t.Helper()
+		if err := a.Settings().Change(name, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	check("start", []string{"player", "calls", "notes"}, []string{"player", "calls"})
+	a.Move(2, 0)
+	check("a move", []string{"notes", "player", "calls"}, []string{"player", "calls"})
+	change("hidden", "player")
+	check("hiding", []string{"notes", "calls"}, []string{"calls"})
+	change("hidden", "")
+	check("unhiding", []string{"notes", "player", "calls"}, []string{"player", "calls"})
+	a.SetDocked("notes", true)
+	check("starring", []string{"notes", "player", "calls"}, []string{"player", "calls", "notes"})
+	a.Add(named("extra"))
+	check("adding", []string{"notes", "player", "calls", "extra"},
+		[]string{"player", "calls", "notes"})
+	a.Remove("calls")
+	check("removing", []string{"notes", "player", "extra"}, []string{"player", "notes"})
+
+	a.List()[0] = named("scribble")
+	a.Dock()[0] = drawer.Entry{}
+	check("a caller's edit", []string{"notes", "player", "extra"}, []string{"player", "notes"})
+}
+
 func TestTheHiddenRowReadsAndWritesIDs(t *testing.T) {
 	tb := NewTable()
 	var c schema.Apps
