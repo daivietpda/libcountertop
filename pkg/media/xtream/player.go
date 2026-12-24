@@ -49,7 +49,11 @@ func MovieKey(m Movie) string { return "movie:" + strconv.FormatInt(m.ID, 10) }
 func EpisodeKey(e Episode) string { return "episode:" + e.ID }
 
 func (p *Player) Play(c *Client, ch Channel) error {
-	return p.load(ChannelKey(ch), liveMedia(c, ch, titled(ch.Name, "", ch.Logo)))
+	media := liveMedia(c, ch, titled(ch.Name, "", ch.Logo))
+	if media.ContentURL == "" {
+		return ErrNoChannel
+	}
+	return p.load(ChannelKey(ch), media)
 }
 
 func liveMedia(c *Client, ch Channel, md cast.Metadata) cast.Media {
@@ -57,7 +61,7 @@ func liveMedia(c *Client, ch Channel, md cast.Metadata) cast.Media {
 	return cast.Media{
 		ContentID:   url,
 		ContentURL:  url,
-		ContentType: liveType,
+		ContentType: c.liveType(url),
 		StreamType:  "LIVE",
 		Live:        true,
 		Metadata:    md,

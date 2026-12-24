@@ -1839,7 +1839,7 @@ iptv:
   play: Phát
   season: 'Mùa {{.N}}'
   series: Phim bộ
-  noaccount: Nhập máy chủ, tên người dùng và mật khẩu IPTV trong Cài đặt
+  noaccount: Nhập địa chỉ danh sách kênh, hoặc máy chủ, tên người dùng và mật khẩu IPTV, trong Cài đặt
   noguide: Không có lịch phát sóng
   favorites: Yêu thích
   more: 'Thêm {{.N}}'
@@ -1855,6 +1855,9 @@ iptv:
     password:
       _: Mật khẩu
       help: Mật khẩu tài khoản IPTV của bạn
+    playlist:
+      _: Danh sách kênh
+      help: Địa chỉ danh sách kênh M3U; khi có địa chỉ này, các kênh trong danh sách được dùng thay cho tài khoản bên dưới
     server:
       _: Máy chủ
       help: Địa chỉ máy chủ Xtream Codes của nhà cung cấp IPTV, ví dụ tv.example.com:8080; không có giao thức thì dùng http
@@ -1873,6 +1876,7 @@ iptv:
     refused: Tài khoản bị từ chối
     unreachable: Không kết nối được máy chủ
   unreachable: Không kết nối được máy chủ IPTV
+  ungrouped: Kênh khác
 jellyfin:
   app: Jellyfin
   asking: Đang lấy mã đăng nhập…

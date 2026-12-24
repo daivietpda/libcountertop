@@ -25,6 +25,7 @@ type Client struct {
 	username string
 	password string
 	http     *http.Client
+	list     *playlist
 }
 
 func NewClient(server, username, password string, h *http.Client) (*Client, error) {
@@ -59,6 +60,9 @@ func normalize(server string) (string, error) {
 }
 
 func (c *Client) ask(ctx context.Context, action string, extra url.Values, into any) error {
+	if c.list != nil {
+		return nil
+	}
 	q := url.Values{"username": {c.username}, "password": {c.password}}
 	if action != "" {
 		q.Set("action", action)
@@ -109,6 +113,9 @@ func redact(err error, secret string) error {
 }
 
 func (c *Client) SignIn(ctx context.Context) (Account, error) {
+	if c.list != nil {
+		return Account{}, c.refresh(ctx)
+	}
 	var a account
 	if err := c.ask(ctx, "", nil, &a); err != nil {
 		return Account{}, err
@@ -131,10 +138,16 @@ func (c *Client) SignIn(ctx context.Context) (Account, error) {
 }
 
 func (c *Client) LiveCategories(ctx context.Context) ([]Category, error) {
+	if c.list != nil {
+		return c.listedCategories(ctx)
+	}
 	return c.categories(ctx, "get_live_categories")
 }
 
 func (c *Client) LiveChannels(ctx context.Context, category string) ([]Channel, error) {
+	if c.list != nil {
+		return c.listed(ctx, category)
+	}
 	var got []channel
 	if err := c.ask(ctx, "get_live_streams", inCategory(category), &got); err != nil {
 		return nil, err
@@ -184,6 +197,9 @@ func (c *Client) Guide(ctx context.Context, channel int64, most int) ([]Programm
 }
 
 func (c *Client) LiveURL(channel int64) string {
+	if c.list != nil {
+		return c.list.stream(channel)
+	}
 	return fmt.Sprintf("%s%d.m3u8", c.livePrefix(), channel)
 }
 
@@ -193,6 +209,9 @@ func (c *Client) livePrefix() string {
 }
 
 func (c *Client) LiveChannel(u string) (int64, bool) {
+	if c.list != nil {
+		return c.list.channel(u)
+	}
 	rest, ok := strings.CutPrefix(u, c.livePrefix())
 	if !ok {
 		return 0, false

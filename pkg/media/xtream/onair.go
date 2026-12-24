@@ -44,7 +44,7 @@ func (s *Service) Carries(contentID string) (Channel, bool) {
 	s.mu.Lock()
 	ch, c := s.chosen, s.client
 	s.mu.Unlock()
-	if c == nil {
+	if c == nil || contentID == "" {
 		return Channel{}, false
 	}
 	if ch != nil && c.LiveURL(ch.ID) == contentID {
@@ -73,7 +73,11 @@ func (s *Service) Media(ch Channel) (cast.Media, error) {
 	if p, ok := airing(got, time.Now()); ok {
 		md = titled(p.Title, ch.Name, ch.Logo)
 	}
-	return liveMedia(c, ch, md), nil
+	media := liveMedia(c, ch, md)
+	if media.ContentURL == "" {
+		return cast.Media{}, ErrNoChannel
+	}
+	return media, nil
 }
 
 func (s *Service) guided(channel int64) ([]Programme, bool) {

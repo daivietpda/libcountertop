@@ -1839,7 +1839,7 @@ iptv:
   play: Riproduci
   season: 'Stagione {{.N}}'
   series: Serie TV
-  noaccount: Inserisci server, nome utente e password IPTV nelle Impostazioni
+  noaccount: Inserisci l'indirizzo di una playlist oppure server, nome utente e password IPTV nelle Impostazioni
   noguide: Nessuna guida
   favorites: Preferiti
   more: 'Altri {{.N}}'
@@ -1855,6 +1855,9 @@ iptv:
     password:
       _: Password
       help: Password del tuo account IPTV
+    playlist:
+      _: Playlist
+      help: Indirizzo di un elenco di canali M3U; se impostato, i suoi canali sostituiscono l'account qui sotto
     server:
       _: Server
       help: Indirizzo del server Xtream Codes del tuo fornitore IPTV, per esempio tv.example.com:8080; senza schema si usa http
@@ -1873,6 +1876,7 @@ iptv:
     refused: Account rifiutato
     unreachable: Server non raggiungibile
   unreachable: Server IPTV non raggiungibile
+  ungrouped: Altri canali
 jellyfin:
   app: Jellyfin
   asking: Richiesta del codice di accesso…

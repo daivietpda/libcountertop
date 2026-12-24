@@ -3,6 +3,7 @@ package schema
 import "slices"
 
 type IPTV struct {
+	Playlist  string `json:"playlist,omitempty"`
 	Server    string `json:"server,omitempty"`
 	Username  string `json:"username,omitempty"`
 	Password  string `json:"password,omitempty"`
@@ -21,11 +22,13 @@ const DefaultIPTVUserAgent = "VLC/3.0.20 LibVLC/3.0.20"
 
 func DefaultIPTV() IPTV { return IPTV{UserAgent: DefaultIPTVUserAgent} }
 
-func (i IPTV) Complete() bool { return i.Server != "" && i.Username != "" && i.Password != "" }
+func (i IPTV) Complete() bool {
+	return i.Playlist != "" || i.Server != "" && i.Username != "" && i.Password != ""
+}
 
 func (i IPTV) SameAccount(o IPTV) bool {
-	return i.Server == o.Server && i.Username == o.Username && i.Password == o.Password &&
-		i.UserAgent == o.UserAgent
+	return i.Playlist == o.Playlist && i.Server == o.Server && i.Username == o.Username &&
+		i.Password == o.Password && i.UserAgent == o.UserAgent
 }
 
 func (i IPTV) Clone() IPTV {

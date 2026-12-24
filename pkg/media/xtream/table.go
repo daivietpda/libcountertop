@@ -22,7 +22,14 @@ func NewTable() *Table {
 		func(c *schema.IPTV) *string { return &c.Password },
 	)
 	password.Kind = setting.Credential
+	playlist := setting.Words(
+		Setting{Name: "playlist", Group: Group, Icon: "mdi:playlist-play", NoEntity: true},
+		textMost,
+		func(c *schema.IPTV) *string { return &c.Playlist },
+	)
+	playlist.Kind = setting.Credential
 	return setting.NewTable("iptv", []setting.Group{Group}, []Setting{
+		playlist,
 		setting.Words(
 			Setting{Name: "server", Group: Group, Icon: "mdi:server", NoEntity: true},
 			textMost,

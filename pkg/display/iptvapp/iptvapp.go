@@ -1,4 +1,5 @@
-// Package iptvapp is the IPTV app: live channels, movies and series from an Xtream Codes server.
+// Package iptvapp is the IPTV app: live channels, movies and series from an Xtream Codes server,
+// or the channels of an M3U playlist.
 package iptvapp
 
 import (

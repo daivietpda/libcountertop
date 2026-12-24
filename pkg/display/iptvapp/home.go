@@ -25,6 +25,9 @@ type door struct {
 }
 
 func (a *App) choices(w *gogui.Window) gogui.View {
+	if a.o.IPTV.LiveOnly() {
+		return a.guide(w)
+	}
 	pal := a.o.UI.Palette()
 	doors := []door{
 		{
