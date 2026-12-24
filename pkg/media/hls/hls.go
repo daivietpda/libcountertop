@@ -175,7 +175,11 @@ func Open(ctx context.Context, master string, o Options) (*Stream, error) {
 		return s, nil
 	case <-s.done:
 		s.Close()
-		return nil, s.failure()
+		err := s.failure()
+		if refused, ok := errors.AsType[UnplayableVideo](err); ok {
+			return nil, refused
+		}
+		return nil, err
 	case <-ctx.Done():
 		s.Close()
 		return nil, ctx.Err()
@@ -800,6 +804,26 @@ func resolve(base, ref string) (string, error) {
 	return r.String(), nil
 }
 
+// UnplayableVideo is the codec of a stream whose only picture is not H.264.
+type UnplayableVideo string
+
+func (v UnplayableVideo) Error() string {
+	return fmt.Sprintf("This stream's video is %s, which can't play here", string(v))
+}
+
+func codecName(c any) string {
+	name := fmt.Sprintf("%T", c)
+	return name[strings.LastIndex(name, ".")+1:]
+}
+
+func (s *Stream) unpictured(unseen []string) error {
+	if s.Width == 0 && len(unseen) > 0 {
+		return UnplayableVideo(strings.Join(unseen, ", "))
+	}
+	s.measured()
+	return nil
+}
+
 func (s *Stream) segment(data []byte, video, audio bool, wall time.Time, in *fmp4Init) error {
 	if audio {
 		s.wall = wall
@@ -826,7 +850,7 @@ func (s *Stream) transport(data []byte, video, audio bool) error {
 	}
 	r.OnDecodeError(func(err error) { slog.Debug("hls ts", "err", err) })
 	pictured, heard := false, false
-	var unheard []string
+	var unheard, unseen []string
 	var cut *pictureCutter
 	for _, t := range r.Tracks() {
 		switch c := t.Codec.(type) {
@@ -877,16 +901,20 @@ func (s *Stream) transport(data []byte, video, audio bool) error {
 				})
 			}
 		default:
-			if !c.IsVideo() {
-				unheard = append(unheard, strings.TrimPrefix(fmt.Sprintf("%T", c), "*codecs."))
+			if c.IsVideo() {
+				unseen = append(unseen, codecName(c))
+			} else {
+				unheard = append(unheard, codecName(c))
 			}
+		}
+	}
+	if video && !pictured {
+		if err := s.unpictured(unseen); err != nil {
+			return err
 		}
 	}
 	if audio && !heard && len(unheard) > 0 {
 		return fmt.Errorf("audio: %s in TS is not a format this plays", strings.Join(unheard, ", "))
-	}
-	if video && !pictured {
-		s.measured()
 	}
 	for {
 		err := r.Read()
@@ -971,6 +999,11 @@ func (s *Stream) fragment(data []byte, video, audio bool, in *fmp4Init) error {
 		return err
 	}
 	samples, pictured := fragmentSamples(parts, in)
+	if video && !pictured {
+		if err := s.unpictured(unseenTracks(in.init.Tracks)); err != nil {
+			return err
+		}
+	}
 	for _, sm := range samples {
 		switch {
 		case sm.picture && video:
@@ -984,10 +1017,20 @@ func (s *Stream) fragment(data []byte, video, audio bool, in *fmp4Init) error {
 			}
 		}
 	}
-	if video && !pictured {
-		s.measured()
-	}
 	return nil
+}
+
+func unseenTracks(tracks []*fmp4.InitTrack) []string {
+	var unseen []string
+	for _, t := range tracks {
+		if _, ok := t.Codec.(*mp4codecs.H264); ok {
+			return nil
+		}
+		if t.Codec.IsVideo() {
+			unseen = append(unseen, codecName(t.Codec))
+		}
+	}
+	return unseen
 }
 
 func fragmentSamples(parts fmp4.Parts, in *fmp4Init) ([]fragmentSample, bool) {
