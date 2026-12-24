@@ -175,12 +175,13 @@ func TestAPlaylistStreamLeadsBackToItsChannel(t *testing.T) {
 	}
 }
 
-func TestOnlyHLSStreamsAreCalledHLS(t *testing.T) {
+func TestStreamsAreCalledWhatTheirAddressSays(t *testing.T) {
 	c := listServer(t, channelList)
 	for u, want := range map[string]string{
-		"https://one.example/live/a.m3u8?k=1": liveType,
-		"http://two.example/c":                "",
-		"http://two.example/d.mp4":            "",
+		"https://one.example/live/a.m3u8?k=1":  liveType,
+		"https://one.example/b/Manifest.mpd?k": dashType,
+		"http://two.example/c":                 "",
+		"http://two.example/d.mp4":             "",
 	} {
 		if got := c.liveType(u); got != want {
 			t.Errorf("%s is %q, want %q", u, got, want)

@@ -15,6 +15,7 @@ import (
 
 	"github.com/ygelfand/libcountertop/pkg/media/cast"
 	"github.com/ygelfand/libcountertop/pkg/media/cenc"
+	"github.com/ygelfand/libcountertop/pkg/media/hls"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
 	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
@@ -143,6 +144,9 @@ func (t *track) begin(ctx context.Context) error {
 	}
 	br := bufio.NewReaderSize(s.body, buffered)
 	head, _ := br.Peek(16)
+	if markup(head) {
+		head, _ = br.Peek(manifestHead)
+	}
 	format := sniff(head, contentType)
 	t.format = format
 	switch format {
@@ -154,7 +158,10 @@ func (t *track) begin(ctx context.Context) error {
 		)
 	case HLS:
 		s.body.Close()
-		return t.openHLS(ctx)
+		return t.openSegmented(ctx, hls.Open)
+	case DASH:
+		s.body.Close()
+		return t.openSegmented(ctx, hls.OpenDASH)
 	case MP4:
 		return t.openMP4(ctx, s)
 	case AVI:

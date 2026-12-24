@@ -138,6 +138,10 @@ func TestSniffRecognisesEachFormat(t *testing.T) {
 		{[]byte("#EXTM3U\n#EXT-X-"), "", HLS},
 		{nil, "application/vnd.apple.mpegurl", HLS},
 		{nil, "application/x-mpegURL", HLS},
+		{[]byte("<?xml version=\"1.0\"?>\n<!-- x -->\n<MPD type=\"dynamic\">"), "text/xml", DASH},
+		{[]byte("\ufeff<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\">"), "", DASH},
+		{[]byte("<?xml version=\"1.0\"?><rss>"), "text/xml", ""},
+		{nil, "application/dash+xml", DASH},
 		{nil, "audio/ogg", ""},
 	} {
 		if got := sniff(c.head, c.contentType); got != c.want {

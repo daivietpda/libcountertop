@@ -27,6 +27,8 @@ const (
 
 	opusRate   = 48000
 	readFrames = 4096
+
+	manifestHead = 4096
 )
 
 var errUnplayable = mediacodec.ErrUnplayable
@@ -40,6 +42,8 @@ func sniff(head []byte, contentType string) string {
 	switch {
 	case bytes.HasPrefix(head, []byte("#EXTM3U")):
 		return HLS
+	case markup(head) && bytes.Contains(head, []byte("<MPD")):
+		return DASH
 	case bytes.HasPrefix(head, []byte("fLaC")):
 		return FLAC
 	case len(head) >= 12 && string(head[:4]) == "RIFF" && string(head[8:12]) == "WAVE":
@@ -78,8 +82,15 @@ func sniff(head []byte, contentType string) string {
 		"audio/mpegurl",
 		"audio/x-mpegurl":
 		return HLS
+	case "application/dash+xml":
+		return DASH
 	}
 	return ""
+}
+
+func markup(head []byte) bool {
+	head = bytes.TrimPrefix(head, []byte("\ufeff"))
+	return bytes.HasPrefix(bytes.TrimSpace(head), []byte("<"))
 }
 
 func sent(contentType string, size int64, peeked int) string {

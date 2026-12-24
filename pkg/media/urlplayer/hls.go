@@ -9,7 +9,10 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/subtitles"
 )
 
-const HLS = "hls"
+const (
+	HLS  = "hls"
+	DASH = "dash"
+)
 
 type hlsAudio struct {
 	s   *hls.Stream
@@ -36,7 +39,9 @@ func (c hlsCloser) Close() error {
 	return nil
 }
 
-func (t *track) openHLS(ctx context.Context) error {
+type segmented func(ctx context.Context, address string, o hls.Options) (*hls.Stream, error)
+
+func (t *track) openSegmented(ctx context.Context, open segmented) error {
 	o := hls.Options{
 		HTTP: t.client, Resample: t.resample, At: t.at, SoundOnly: !t.screen,
 		Rewrite: t.player.o.Rewrite,
@@ -45,7 +50,7 @@ func (t *track) openHLS(ctx context.Context) error {
 		limits := t.target()
 		o.Tallest, o.Fastest = limits.Tallest, limits.Fastest
 	}
-	s, err := hls.Open(ctx, t.media.URL(), o)
+	s, err := open(ctx, t.media.URL(), o)
 	if err != nil {
 		return err
 	}

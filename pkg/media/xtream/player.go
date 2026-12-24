@@ -16,6 +16,7 @@ import (
 
 const (
 	liveType   = "application/x-mpegurl"
+	dashType   = "application/dash+xml"
 	watchEvery = time.Second
 )
 

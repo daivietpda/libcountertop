@@ -91,6 +91,8 @@ type fmp4Init struct {
 	init *fmp4.Init
 	url  string
 	trex map[int]uint32
+	// shift moves the media's own clock onto a DASH presentation's.
+	shift time.Duration
 }
 
 const (
@@ -140,17 +142,8 @@ func Open(ctx context.Context, master string, o Options) (*Stream, error) {
 		)
 	}
 
-	run, cancel := context.WithCancel(context.Background())
-	s := &Stream{
-		o:        o,
-		life:     run,
-		cancel:   cancel,
-		done:     make(chan struct{}),
-		sized:    make(chan struct{}),
-		anchored: make(chan struct{}),
-		frames:   make(chan Frame, heldFrames),
-	}
-	s.room = sync.NewCond(&s.mu)
+	s := newStream(o)
+	run := s.life
 	if !o.SoundOnly && o.From.IsZero() {
 		s.o.From = s.keyedStart(ctx, video)
 	}
@@ -167,7 +160,25 @@ func Open(ctx context.Context, master string, o Options) (*Stream, error) {
 			go func() { s.fail(s.follow(run, audio, false, true)) }()
 		}
 	}
+	return s.opened(ctx)
+}
 
+func newStream(o Options) *Stream {
+	run, cancel := context.WithCancel(context.Background())
+	s := &Stream{
+		o:        o,
+		life:     run,
+		cancel:   cancel,
+		done:     make(chan struct{}),
+		sized:    make(chan struct{}),
+		anchored: make(chan struct{}),
+		frames:   make(chan Frame, heldFrames),
+	}
+	s.room = sync.NewCond(&s.mu)
+	return s
+}
+
+func (s *Stream) opened(ctx context.Context) (*Stream, error) {
 	wait := time.NewTimer(sizeWait)
 	defer wait.Stop()
 	select {
@@ -1050,7 +1061,7 @@ func fragmentSamples(parts fmp4.Parts, in *fmp4Init) ([]fragmentSample, bool) {
 			scale := time.Duration(track.TimeScale)
 			at := func(t int64) time.Duration {
 				d := time.Duration(t)
-				return d/scale*time.Second + d%scale*time.Second/scale
+				return d/scale*time.Second + d%scale*time.Second/scale + in.shift
 			}
 			var config mpeg4audio.AudioSpecificConfig
 			picture := false

@@ -166,8 +166,15 @@ func (c *Client) liveType(stream string) string {
 	if c.list == nil {
 		return liveType
 	}
-	if u, err := url.Parse(stream); err == nil && strings.EqualFold(path.Ext(u.Path), ".m3u8") {
+	u, err := url.Parse(stream)
+	if err != nil {
+		return ""
+	}
+	switch strings.ToLower(path.Ext(u.Path)) {
+	case ".m3u8":
 		return liveType
+	case ".mpd":
+		return dashType
 	}
 	return ""
 }
