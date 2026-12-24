@@ -2,7 +2,10 @@ package xtream
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -308,5 +311,79 @@ func TestLookingUpAStreamDoesNotWaitForADownload(t *testing.T) {
 	close(answer)
 	if err := <-done; err != nil {
 		t.Error(err)
+	}
+}
+
+type refusing func(*http.Request) error
+
+func (f refusing) RoundTrip(r *http.Request) (*http.Response, error) { return nil, f(r) }
+
+func TestPlaylistErrorsLeaveTheHostOut(t *testing.T) {
+	h := &http.Client{Transport: refusing(func(r *http.Request) error {
+		return &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{
+			Err: "no such host", Name: r.URL.Hostname(), Server: "192.0.2.1:53",
+		}}
+	})}
+	c, err := NewPlaylistClient("https://lists.example:8443/me/s3cret.m3u", h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.SignIn(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "no such host") {
+		t.Fatalf("error %v", err)
+	}
+	for _, private := range []string{"lists.example", "s3cret"} {
+		if strings.Contains(err.Error(), private) {
+			t.Errorf("%q names %q", err, private)
+		}
+	}
+}
+
+func TestTheWebPageShowsAPlaylist(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("#EXTM3U\n" +
+			"#EXTINF:-1 group-title=\"North\",One\nhttp://x/1.m3u8\n" +
+			"#EXTINF:-1 group-title=\"North\",Two\nhttp://x/2.m3u8\n" +
+			"#EXTINF:-1 group-title=\"South\",Three\nhttp://x/3.m3u8\n"))
+	}))
+	defer srv.Close()
+	settings := &memory{c: schema.IPTV{Playlist: srv.URL}}
+	page := New(Options{Settings: settings, HTTP: srv.Client()}).Handler()
+	ask := func(method, path, body string, want int) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		page.ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(body)))
+		if w.Code != want {
+			t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body)
+		}
+		return w.Body.String()
+	}
+	if got := ask("GET", "/", "", http.StatusOK); !strings.Contains(got, `"label":"South"`) {
+		t.Errorf("categories %s", got)
+	}
+	two, three := identity("Two"), identity("Three")
+	for _, id := range []int64{two, three} {
+		ask("PUT", fmt.Sprintf("/favorites/%d", id), `{"on":true}`, http.StatusNoContent)
+	}
+	ask("PUT", "/favorites", fmt.Sprintf(`{"ids":[%d,%d]}`, three, two), http.StatusNoContent)
+	var got struct{ Channels []webChannel }
+	listed := func(path string) []string {
+		t.Helper()
+		got.Channels = nil
+		if err := json.Unmarshal([]byte(ask("GET", path, "", http.StatusOK)), &got); err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, ch := range got.Channels {
+			names = append(names, ch.Name)
+		}
+		return names
+	}
+	if names := listed("/channels"); !slices.Equal(names, []string{"Three", "Two", "One"}) {
+		t.Errorf("channels %v", names)
+	}
+	ask("PUT", "/flip", `{"path":"South","on":false}`, http.StatusOK)
+	if names := listed("/channels?q=t"); !slices.Equal(names, []string{"Two"}) {
+		t.Errorf("channels with South off %v", names)
 	}
 }

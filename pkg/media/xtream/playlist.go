@@ -92,7 +92,7 @@ func (c *Client) download(ctx context.Context) (lineup, error) {
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return lineup{}, fmt.Errorf("xtream: playlist: %w", fetch.Bare(err))
+		return lineup{}, fmt.Errorf("xtream: playlist: %w", unnamed(err, c.list.address))
 	}
 	defer resp.Body.Close()
 	switch resp.StatusCode {
@@ -108,6 +108,21 @@ func (c *Client) download(ctx context.Context) (lineup, error) {
 		return lineup{}, errLong
 	}
 	return got, err
+}
+
+// A failed lookup or certificate names the host even without the URL.
+func unnamed(err error, address string) error {
+	said := fetch.Bare(err).Error()
+	addresses := []string{address}
+	if u, ok := errors.AsType[*url.Error](err); ok {
+		addresses = append(addresses, u.URL)
+	}
+	for _, a := range addresses {
+		if u, bad := url.Parse(a); bad == nil && u.Hostname() != "" {
+			said = strings.ReplaceAll(said, u.Hostname(), "…")
+		}
+	}
+	return errors.New(said)
 }
 
 func (c *Client) listed(ctx context.Context, category string) ([]Channel, error) {
